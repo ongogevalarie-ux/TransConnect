@@ -22,6 +22,11 @@ import MyBookings from "./MyBookings";
 import About from "./About";
 import Contact from "./Contact";
 import AITravelAssistant from "./AITravelAssistant";
+import OperatorLogin from "./OperatorLogin";
+import OperatorDashboard from "./OperatorDashboard";
+import { clearOperatorSession } from "./services/operatorApi";
+import OperatorSchedules from "./OperatorSchedules";
+import "./OperatorPortal.css";
 import "./App.css";
 
 // ------------------------------------
@@ -858,32 +863,101 @@ function AdminLayout({ user, onLogout }) {
     </div>
   );
 }
+// ------------------------------------
+// OPERATOR PORTAL LAYOUT
+// ------------------------------------
 
+function OperatorLayout({ profile, onLogout }) {
+  return (
+    <div className="tc-operator-layout">
+      <header className="tc-operator-topbar">
+        <Link to="/operator-dashboard" className="tc-operator-brand">
+          <span className="tc-operator-brand-icon">TC</span>
+
+          <span>
+            <strong>Trans-Connect</strong>
+            <small>Operator Portal</small>
+          </span>
+        </Link>
+
+        <div className="tc-operator-topbar-right">
+          <span>
+            {profile?.company || "Transport Operator"}
+          </span>
+
+          <button
+            type="button"
+            onClick={onLogout}
+            className="tc-operator-logout"
+          >
+            Logout
+          </button>
+        </div>
+      </header>
+
+      <main className="tc-operator-content">
+        <OperatorDashboard profile={profile} />
+      </main>
+    </div>
+  );
+}
 // ------------------------------------
 // MAIN APPLICATION
 // ------------------------------------
 
 function App() {
+  // Passenger/admin session.
   const [user, setUser] = useState(
     localStorage.getItem("username")
   );
+
+  // Operator session is independent.
+  const [operatorProfile, setOperatorProfile] = useState(() => {
+    try {
+      const savedProfile = localStorage.getItem("operator_profile");
+      return savedProfile ? JSON.parse(savedProfile) : null;
+    } catch {
+      return null;
+    }
+  });
+
   useEffect(() => {
-  const handleSessionExpired = () => {
-    setUser(null);
-  };
+    const handleSessionExpired = () => {
+      setUser(null);
+    };
 
-  window.addEventListener(
-    "transconnect:session-expired",
-    handleSessionExpired
-  );
-
-  return () => {
-    window.removeEventListener(
+    window.addEventListener(
       "transconnect:session-expired",
       handleSessionExpired
     );
-  };
-}, []);
+
+    return () => {
+      window.removeEventListener(
+        "transconnect:session-expired",
+        handleSessionExpired
+      );
+    };
+  }, []);
+
+  // Listen for operator token expiry separately.
+  useEffect(() => {
+    const handleOperatorSessionExpired = () => {
+      clearOperatorSession();
+      setOperatorProfile(null);
+    };
+
+    window.addEventListener(
+      "transconnect:operator-session-expired",
+      handleOperatorSessionExpired
+    );
+
+    return () => {
+      window.removeEventListener(
+        "transconnect:operator-session-expired",
+        handleOperatorSessionExpired
+      );
+    };
+  }, []);
 
   const handleLogin = (username) => {
     localStorage.setItem("username", username);
@@ -898,8 +972,22 @@ function App() {
     setUser(null);
   };
 
+  const handleOperatorLogin = (profile) => {
+    setOperatorProfile(profile);
+  };
+
+  const handleOperatorLogout = () => {
+    clearOperatorSession();
+    setOperatorProfile(null);
+  };
+
   const isAuthenticated = Boolean(
     localStorage.getItem("access_token")
+  );
+
+  const isOperatorAuthenticated = Boolean(
+    localStorage.getItem("operator_access_token") &&
+    operatorProfile
   );
 
   return (
@@ -909,7 +997,7 @@ function App() {
         <Route path="/" element={<Home />} />
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
-        <Route path="/ai-assistant" element={<AITravelAssistant />}/>
+        <Route path="/ai-assistant" element={<AITravelAssistant />} />
         <Route path="/register" element={<Register />} />
 
         <Route
@@ -946,13 +1034,12 @@ function App() {
         />
       </Route>
 
-      {/* Separate administrator login */}
+      {/* Administrator routes */}
       <Route
         path="/admin-login"
         element={<AdminLogin onLogin={handleLogin} />}
       />
 
-      {/* Separate administrator dashboard */}
       <Route
         path="/admin-dashboard"
         element={
@@ -963,6 +1050,39 @@ function App() {
           )
         }
       />
+
+      {/* Operator login */}
+      <Route
+        path="/operator-login"
+        element={
+          <OperatorLogin onLogin={handleOperatorLogin} />
+        }
+      />
+
+      {/* Protected operator dashboard */}
+      <Route
+        path="/operator-dashboard"
+        element={
+          isOperatorAuthenticated ? (
+            <OperatorLayout
+              profile={operatorProfile}
+              onLogout={handleOperatorLogout}
+            />
+          ) : (
+            <Navigate to="/operator-login" replace />
+          )
+        }
+      />
+      <Route
+  path="/operator-schedules"
+  element={
+    isOperatorAuthenticated ? (
+      <OperatorSchedules profile={operatorProfile} />
+    ) : (
+      <Navigate to="/operator-login" replace />
+    )
+  }
+/>
 
       {/* Unknown routes */}
       <Route path="*" element={<Navigate to="/" replace />} />

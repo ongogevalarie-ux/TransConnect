@@ -1,0 +1,127 @@
+import React from "react";
+import { Link } from "react-router-dom";
+
+function OperatorDashboard({ profile }) {
+  const role = profile?.role;
+
+  const canManageSchedules = [
+    "COMPANY_ADMIN",
+    "OPERATIONS_MANAGER",
+  ].includes(role);
+
+  const canManageFares = [
+    "COMPANY_ADMIN",
+    "OPERATIONS_MANAGER",
+  ].includes(role);
+
+  const canManageBookings = [
+    "COMPANY_ADMIN",
+    "BOOKING_OFFICER",
+    "OPERATIONS_MANAGER",
+  ].includes(role);
+
+  const canManageStaff = role === "COMPANY_ADMIN";
+
+  return (
+    <div className="operator-dashboard">
+      <div className="operator-dashboard-heading">
+        <span className="operator-dashboard-kicker">
+          OPERATOR WORKSPACE
+        </span>
+
+        <h1>Welcome, {profile?.company || "Transport Operator"}</h1>
+
+        <p>
+          Manage your company's transport information and services
+          through Trans-Connect.
+        </p>
+      </div>
+
+      <div className="operator-profile-card">
+        <div>
+          <span>Company</span>
+          <strong>{profile?.company || "Not available"}</strong>
+        </div>
+
+        <div>
+          <span>Staff account</span>
+          <strong>{profile?.username || "Not available"}</strong>
+        </div>
+
+        <div>
+          <span>Your role</span>
+          <strong>{profile?.role_display || role || "Not available"}</strong>
+        </div>
+      </div>
+
+      <h2 className="operator-section-heading">
+        Company management
+      </h2>
+
+      <div className="operator-dashboard-grid">
+        {canManageSchedules && (
+  <div className="operator-dashboard-card">
+    <h3>Travel schedules</h3>
+    <p>Create and manage your company's departure schedules.</p>
+    <Link
+      to="/operator-schedules"
+      className="operator-management-link"
+    >
+      Manage schedules →
+    </Link>
+  </div>
+)}
+
+        {canManageFares && (
+          <div className="operator-dashboard-card">
+            <h3>Fare management</h3>
+            <p>
+              Add and update fares for your company's routes.
+            </p>
+            <span className="operator-coming-soon">
+              Fare management
+            </span>
+          </div>
+        )}
+
+        {canManageBookings && (
+          <div className="operator-dashboard-card">
+            <h3>Bookings</h3>
+            <p>
+              View and manage bookings made with your company.
+            </p>
+            <span className="operator-coming-soon">
+              Booking management
+            </span>
+          </div>
+        )}
+
+        {canManageStaff && (
+          <div className="operator-dashboard-card">
+            <h3>Staff accounts</h3>
+            <p>
+              Create staff accounts and assign company roles.
+            </p>
+            <span className="operator-coming-soon">
+              Staff management
+            </span>
+          </div>
+        )}
+      </div>
+
+      <div className="operator-dashboard-note">
+        <strong>Operator account access</strong>
+        <p>
+          Your available management sections depend on the role
+          assigned to your account.
+        </p>
+      </div>
+
+      <div className="operator-dashboard-back">
+        <Link to="/">Return to the public website</Link>
+      </div>
+    </div>
+  );
+}
+
+export default OperatorDashboard;

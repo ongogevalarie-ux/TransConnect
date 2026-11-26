@@ -1,8 +1,12 @@
+from django.urls import path, include
 from rest_framework.routers import DefaultRouter
+
 from .views import FareViewSet
 
-
 router = DefaultRouter()
-router.register(r'', FareViewSet)
 
-urlpatterns = router.urls
+router.register(r'', FareViewSet, basename='fare')
+
+urlpatterns = [
+    path('', include(router.urls)),
+]
