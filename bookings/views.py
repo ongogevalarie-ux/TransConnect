@@ -1,20 +1,24 @@
+
 from django.db.models import Prefetch
-from payments.models import Payment
-from django.db import IntegrityError, transaction, transaction
-from django.db.migrations import serializer
 from django.shortcuts import get_object_or_404
-from rest_framework.views import APIView
-from operators import serializers
-from rest_framework.response import Response
-from schedules.models import Schedule
-from .models import SeatReservation
-from .seat_utils import generate_seat_numbers
+
 from rest_framework import generics, permissions
-from .models import Booking
-from .serializers import BookingSerializer
-from .serializers import AdminBookingSerializer
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
+from payments.models import Payment
+from schedules.models import Schedule, Departure
 
+from .models import (
+    Booking,
+    SeatReservation,
+    DepartureSeatReservation,
+)
+from .seat_utils import generate_seat_numbers
+from .serializers import (
+    BookingSerializer,
+    AdminBookingSerializer,
+)
 
 
 class BookingListCreateView(generics.ListCreateAPIView):
@@ -28,9 +32,11 @@ class BookingListCreateView(generics.ListCreateAPIView):
         ).select_related(
             'schedule',
             'schedule__operator',
-            'schedule__route'
+            'schedule__route',
+            'departure',
         ).prefetch_related(
             'seat_reservations',
+            'departure_seat_reservations',
             Prefetch(
                 'payments',
                 queryset=Payment.objects.order_by('-created_at')
@@ -52,14 +58,18 @@ class BookingDetailView(generics.RetrieveAPIView):
         ).select_related(
             'schedule',
             'schedule__operator',
-            'schedule__route'
+            'schedule__route',
+            'departure',
         ).prefetch_related(
             'seat_reservations',
+            'departure_seat_reservations',
             Prefetch(
                 'payments',
                 queryset=Payment.objects.order_by('-created_at')
             )
         )
+
+
 class AdminBookingListView(generics.ListAPIView):
 
     serializer_class = AdminBookingSerializer
@@ -70,7 +80,8 @@ class AdminBookingListView(generics.ListAPIView):
             'user',
             'schedule',
             'schedule__operator',
-            'schedule__route'
+            'schedule__route',
+            'departure',
         ).order_by('-created_at')
 
 
@@ -84,13 +95,20 @@ class AdminBookingDetailView(generics.RetrieveUpdateAPIView):
             'user',
             'schedule',
             'schedule__operator',
-            'schedule__route'
+            'schedule__route',
+            'departure',
         )
+
     def perform_update(self, serializer):
         booking = serializer.save()
 
         if booking.status in ['REJECTED', 'CANCELLED']:
+            # Release seats from the dated departure.
+            booking.departure_seat_reservations.all().delete()
+
+            # Retain support for older schedule-based bookings.
             booking.seat_reservations.all().delete()
+
 
 class ScheduleSeatAvailabilityView(APIView):
 
@@ -107,10 +125,10 @@ class ScheduleSeatAvailabilityView(APIView):
             SeatReservation.objects.filter(
                 schedule=schedule,
                 booking__status__in=[
-                    "PENDING",
-                    "CONFIRMED"
+                    'PENDING',
+                    'CONFIRMED'
                 ]
-            ).values_list("seat_number", flat=True)
+            ).values_list('seat_number', flat=True)
         )
 
         all_seats = generate_seat_numbers(
@@ -119,20 +137,73 @@ class ScheduleSeatAvailabilityView(APIView):
 
         seats = [
             {
-                "seat_number": seat,
-                "status": (
-                    "OCCUPIED"
+                'seat_number': seat,
+                'status': (
+                    'OCCUPIED'
                     if seat in occupied_seats
-                    else "AVAILABLE"
+                    else 'AVAILABLE'
                 )
             }
             for seat in all_seats
         ]
 
         return Response({
-            "schedule_id": schedule.id,
-            "seat_capacity": schedule.seat_capacity,
-            "available_count": len(all_seats) - len(occupied_seats),
-            "occupied_count": len(occupied_seats),
-            "seats": seats
+            'schedule_id': schedule.id,
+            'seat_capacity': schedule.seat_capacity,
+            'available_count': len(all_seats) - len(occupied_seats),
+            'occupied_count': len(occupied_seats),
+            'seats': seats
+        })
+
+
+class DepartureSeatAvailabilityView(APIView):
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, departure_id):
+
+        departure = get_object_or_404(
+            Departure.objects.select_related('schedule'),
+            id=departure_id
+        )
+
+        schedule = departure.schedule
+
+        occupied_seats = set(
+            DepartureSeatReservation.objects.filter(
+                departure=departure,
+                booking__status__in=[
+                    'PENDING',
+                    'CONFIRMED'
+                ]
+            ).values_list('seat_number', flat=True)
+        )
+
+        all_seats = generate_seat_numbers(
+            schedule.seat_capacity
+        )
+
+        seats = [
+            {
+                'seat_number': seat,
+                'status': (
+                    'OCCUPIED'
+                    if seat in occupied_seats
+                    else 'AVAILABLE'
+                )
+            }
+            for seat in all_seats
+        ]
+
+        available_count = len(all_seats) - len(occupied_seats)
+
+        return Response({
+            'departure_id': departure.id,
+            'schedule_id': schedule.id,
+            'travel_date': departure.travel_date.isoformat(),
+            'is_active': departure.is_active,
+            'seat_capacity': schedule.seat_capacity,
+            'available_count': available_count,
+            'occupied_count': len(occupied_seats),
+            'seats': seats
         })

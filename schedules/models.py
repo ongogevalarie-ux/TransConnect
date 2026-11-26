@@ -24,3 +24,34 @@ class Schedule(models.Model):
 
     def __str__(self):
         return f"{self.operator} - {self.route} - {self.departure_time}"
+
+    
+class Departure(models.Model):
+
+    schedule = models.ForeignKey(
+        Schedule,
+        on_delete=models.PROTECT,
+        related_name='departures'
+    )
+
+    travel_date = models.DateField()
+
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['schedule', 'travel_date'],
+                name='unique_schedule_departure_date'
+            )
+        ]
+
+        ordering = ['travel_date']
+
+    def __str__(self):
+        return (
+            f"{self.schedule.operator} - "
+            f"{self.schedule.route} - "
+            f"{self.travel_date}"
+        )
+

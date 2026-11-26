@@ -5409,3 +5409,24 @@ footer span {
     display: none !important;
   }
 }
+/* Travel date calendar on the main search page */
+
+.tc-date-field input[type="date"] {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid #d7deea;
+  border-radius: 8px;
+  background: #fff;
+  color: #17243b;
+  font-family: inherit;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.tc-date-field input[type="date"]:focus,
+.tc-ai-date-selector input[type="date"]:focus {
+  outline: none;
+  border-color: #174ea6;
+  box-shadow: 0 0 0 3px rgba(23, 78, 166, 0.12);
+}

@@ -21,6 +21,7 @@ import PaymentStatus from "./paymentstatus";
 import MyBookings from "./MyBookings";
 import About from "./About";
 import Contact from "./Contact";
+import AITravelAssistant from "./AITravelAssistant";
 import "./App.css";
 
 // ------------------------------------
@@ -32,7 +33,25 @@ const getList = (data) => {
   if (Array.isArray(data?.results)) return data.results;
   return [];
 };
+const getLocalDateString = () => {
+  const today = new Date();
+  const offset = today.getTimezoneOffset();
 
+  return new Date(today.getTime() - offset * 60000)
+    .toISOString()
+    .slice(0, 10);
+};
+
+const getTomorrowDateString = () => {
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+
+  const offset = tomorrow.getTimezoneOffset();
+
+  return new Date(tomorrow.getTime() - offset * 60000)
+    .toISOString()
+    .slice(0, 10);
+};
 // ------------------------------------
 // JOURNEY CARD
 // ------------------------------------
@@ -51,6 +70,7 @@ function JourneyCard({ journey, onBook }) {
   "easy coach": "/images/operators/easy-coach.jpg",
   "guardian angel": "/images/operators/guardian-angel.png",
   "ena coach": "/images/operators/ena-coach.png",
+  "tahmeed": "/images/operators/tahmeed.avif",
 };
 
 const operatorLogo =
@@ -152,6 +172,7 @@ const operatorLogo =
 function Home() {
   const [origin, setOrigin] = useState("");
   const [destination, setDestination] = useState("");
+  const [travelDate, setTravelDate] = useState(getTomorrowDateString()); 
 
   const [results, setResults] = useState([]);
   const [featuredRoutes, setFeaturedRoutes] = useState([]);
@@ -190,6 +211,7 @@ function Home() {
   params: {
     origin: origin.trim(),
     destination: destination.trim(),
+    travelDate: travelDate,
   },
 });
 
@@ -376,7 +398,20 @@ function Home() {
       />
     </div>
   </div>
+  <div className="tc-search-field tc-date-field">
+  <label htmlFor="journey-date">TRAVEL DATE</label>
 
+  <div className="tc-search-input-wrap">
+    <input
+      id="journey-date"
+      type="date"
+      value={travelDate}
+      min={getLocalDateString()}
+      onChange={(e) => setTravelDate(e.target.value)}
+      required
+    />
+  </div>
+</div>
   <button
     type="submit"
     className="tc-search-submit"
@@ -530,7 +565,7 @@ function Home() {
     <div className="tc-journeys-grid">
       {sortedRoutes.map((journey, index) => (
         <JourneyCard
-          key={journey.schedule_id || index}
+          key={journey.departure_id || `${journey.schedule_id}-${index}`}
           journey={journey}
           onBook={handleBooking}
         />
@@ -670,6 +705,14 @@ function UserLayout({ user, onLogout }) {
             >
               Contact
             </NavLink>
+            <NavLink
+              to="/ai-assistant"
+                onClick={closeMenu}
+                 className={({ isActive }) =>
+                 isActive ? "tc-nav-link active" : "tc-nav-link"
+               }
+                > AI Assistant
+              </NavLink>
 
             {user ? (
               <>
@@ -866,6 +909,7 @@ function App() {
         <Route path="/" element={<Home />} />
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
+        <Route path="/ai-assistant" element={<AITravelAssistant />}/>
         <Route path="/register" element={<Register />} />
 
         <Route

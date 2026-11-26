@@ -1,8 +1,10 @@
 
+from datetime import timedelta
+
 from django.db import transaction, IntegrityError
 from rest_framework import serializers
 
-from .models import Booking, SeatReservation
+from .models import Booking, SeatReservation, DepartureSeatReservation
 from .seat_utils import generate_seat_numbers
 from fares.models import Fare
 
@@ -15,6 +17,8 @@ class BookingSerializer(serializers.ModelSerializer):
     destination = serializers.SerializerMethodField()
     departure_time = serializers.SerializerMethodField()
     arrival_time = serializers.SerializerMethodField()
+    travel_date = serializers.SerializerMethodField()
+    arrival_date = serializers.SerializerMethodField()
 
     fare_per_seat = serializers.SerializerMethodField()
     total_amount = serializers.SerializerMethodField()
@@ -31,6 +35,9 @@ class BookingSerializer(serializers.ModelSerializer):
             'id',
             'booking_reference',
             'schedule',
+            'departure',
+            'travel_date',
+            'arrival_date',
             'passenger_name',
             'passenger_email',
             'passenger_phone',
@@ -54,6 +61,8 @@ class BookingSerializer(serializers.ModelSerializer):
             'booking_reference',
             'status',
             'created_at',
+            'travel_date',
+            'arrival_date',
             'selected_seats',
             'operator',
             'origin',
@@ -63,40 +72,21 @@ class BookingSerializer(serializers.ModelSerializer):
             'fare_per_seat',
             'total_amount',
         ]
+
     def get_payment_status(self, obj):
-        payments = list(obj.payments.all())
-
-        if payments:
-            return payments[0].status
-
-        return 'NOT PAID'
-    def create(self, validated_data):
-        seat_numbers = validated_data.pop("seat_numbers")
-
-        try:
-            with transaction.atomic():
-                booking = Booking.objects.create(**validated_data)
-
-                SeatReservation.objects.bulk_create([
-                    SeatReservation(
-                        booking=booking,
-                        schedule=booking.schedule,
-                        seat_number=seat
-                    )
-                    for seat in seat_numbers
-                ])
-
-            return booking
-
-        except IntegrityError:
-            raise serializers.ValidationError({
-                "seat_numbers": (
-                    "One or more selected seats have already been reserved. "
-                    "Please refresh availability and try again."
-                )
-            })
+        payment = obj.payments.order_by('-created_at').first()
+        return payment.status if payment else 'NOT PAID'
 
     def get_selected_seats(self, obj):
+        if obj.departure_id:
+            return list(
+                obj.departure_seat_reservations.values_list(
+                    'seat_number',
+                    flat=True
+                )
+            )
+
+        # Retain compatibility with older bookings.
         return list(
             obj.seat_reservations.values_list(
                 'seat_number',
@@ -119,6 +109,24 @@ class BookingSerializer(serializers.ModelSerializer):
     def get_arrival_time(self, obj):
         return obj.schedule.arrival_time.strftime("%H:%M")
 
+    def get_travel_date(self, obj):
+        if obj.departure_id:
+            return obj.departure.travel_date.isoformat()
+        return None
+
+    def get_arrival_date(self, obj):
+        if not obj.departure_id:
+            return None
+
+        travel_date = obj.departure.travel_date
+
+        # An arrival time earlier than or equal to departure time
+        # indicates an overnight journey.
+        if obj.schedule.arrival_time <= obj.schedule.departure_time:
+            travel_date += timedelta(days=1)
+
+        return travel_date.isoformat()
+
     def get_fare_per_seat(self, obj):
         fare = Fare.objects.filter(
             route=obj.schedule.route,
@@ -139,9 +147,32 @@ class BookingSerializer(serializers.ModelSerializer):
         return str(fare.price_ksh * obj.seats_requested)
 
     def validate(self, attrs):
-        schedule = attrs['schedule']
+        schedule = attrs.get('schedule')
+        departure = attrs.get('departure')
         seat_numbers = attrs.get('seat_numbers', [])
         seats_requested = attrs.get('seats_requested', 1)
+
+        # New bookings must select a dated departure.
+        if self.instance is None and departure is None:
+            raise serializers.ValidationError({
+                'departure': 'Please select a travel date and departure.'
+            })
+
+        if departure is not None:
+            if schedule is None:
+                raise serializers.ValidationError({
+                    'schedule': 'A schedule is required.'
+                })
+
+            if departure.schedule_id != schedule.id:
+                raise serializers.ValidationError({
+                    'departure': 'This departure does not belong to the selected schedule.'
+                })
+
+            if not departure.is_active:
+                raise serializers.ValidationError({
+                    'departure': 'This departure is currently unavailable.'
+                })
 
         if len(seat_numbers) != seats_requested:
             raise serializers.ValidationError({
@@ -168,11 +199,20 @@ class BookingSerializer(serializers.ModelSerializer):
                 'seat_numbers': f'Invalid seats: {invalid_seats}'
             })
 
-        occupied_seats = set(
-            SeatReservation.objects.filter(
-                schedule=schedule
-            ).values_list('seat_number', flat=True)
-        )
+        if departure is not None:
+            occupied_seats = set(
+                DepartureSeatReservation.objects.filter(
+                    departure=departure,
+                    booking__status__in=['PENDING', 'CONFIRMED']
+                ).values_list('seat_number', flat=True)
+            )
+        else:
+            # Legacy validation for older records.
+            occupied_seats = set(
+                SeatReservation.objects.filter(
+                    schedule=schedule
+                ).values_list('seat_number', flat=True)
+            )
 
         unavailable = [
             seat for seat in seat_numbers
@@ -186,6 +226,32 @@ class BookingSerializer(serializers.ModelSerializer):
             })
 
         return attrs
+
+    def create(self, validated_data):
+        seat_numbers = validated_data.pop('seat_numbers')
+
+        try:
+            with transaction.atomic():
+                booking = Booking.objects.create(**validated_data)
+
+                DepartureSeatReservation.objects.bulk_create([
+                    DepartureSeatReservation(
+                        booking=booking,
+                        departure=booking.departure,
+                        seat_number=seat
+                    )
+                    for seat in seat_numbers
+                ])
+
+            return booking
+
+        except IntegrityError:
+            raise serializers.ValidationError({
+                'seat_numbers': (
+                    'One or more selected seats have already been reserved. '
+                    'Please refresh availability and try again.'
+                )
+            })
 
 
 class AdminBookingSerializer(serializers.ModelSerializer):
@@ -214,6 +280,7 @@ class AdminBookingSerializer(serializers.ModelSerializer):
             'operator',
             'route',
             'schedule',
+            'departure',
             'seats_requested',
             'status',
             'operator_confirmation_reference',
@@ -230,6 +297,7 @@ class AdminBookingSerializer(serializers.ModelSerializer):
             'operator',
             'route',
             'schedule',
+            'departure',
             'seats_requested',
             'created_at',
         ]

@@ -1,53 +1,140 @@
+from datetime import date, timedelta
 
+from django.utils import timezone
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 
 from routes.models import Route
 from fares.models import Fare
-from schedules.models import Schedule
+from schedules.models import Schedule, Departure
+
+
+def serialize_departure(departure, fare):
+    schedule = departure.schedule
+    route = schedule.route
+
+    arrival_date = departure.travel_date
+
+    # An arrival time equal to or earlier than departure means
+    # the journey arrives on the following day.
+    if schedule.arrival_time <= schedule.departure_time:
+        arrival_date += timedelta(days=1)
+
+    return {
+        "schedule_id": schedule.id,
+        "departure_id": departure.id,
+        "travel_date": departure.travel_date.isoformat(),
+        "arrival_date": arrival_date.isoformat(),
+        "operator": schedule.operator.name,
+        "route": f"{route.origin} → {route.destination}",
+        "origin": route.origin,
+        "destination": route.destination,
+        "fare": str(fare.price_ksh),
+        "departure_time": schedule.departure_time.strftime("%H:%M"),
+        "arrival_time": schedule.arrival_time.strftime("%H:%M"),
+        "booking_url": schedule.operator.booking_url,
+    }
 
 
 class SearchView(APIView):
 
     def get(self, request):
-
-        origin = request.query_params.get('origin')
-        destination = request.query_params.get('destination')
+        origin = request.query_params.get("origin")
+        destination = request.query_params.get("destination")
+        travel_date = request.query_params.get("travel_date")
 
         if not origin or not destination:
             return Response(
-                {'error': 'Please provide both origin and destination.'},
-                status=status.HTTP_400_BAD_REQUEST
+                {"error": "Please provide both origin and destination."},
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
+        today = timezone.localdate()
+
+        if travel_date:
+            try:
+                selected_date = date.fromisoformat(travel_date)
+            except (ValueError, TypeError):
+                return Response(
+                    {"error": "Please provide a valid travel date in YYYY-MM-DD format."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            if selected_date < today:
+                return Response(
+                    {"error": "Travel date cannot be in the past."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+        else:
+            selected_date = None
+
         routes = Route.objects.filter(
-            origin__iexact=origin,
-            destination__iexact=destination
+            origin__iexact=origin.strip(),
+            destination__iexact=destination.strip(),
+            is_active=True,
         )
+
+        route_ids = list(routes.values_list("id", flat=True))
+
+        if not route_ids:
+            return Response([])
+
+        departures = Departure.objects.filter(
+            schedule__route_id__in=route_ids,
+            is_active=True,
+            travel_date__gte=today,
+        ).select_related(
+            "schedule",
+            "schedule__operator",
+            "schedule__route",
+        )
+
+        if selected_date:
+            departures = departures.filter(
+                travel_date=selected_date
+            )
+        else:
+            selected_date = departures.order_by(
+                "travel_date"
+            ).values_list(
+                "travel_date",
+                flat=True,
+            ).first()
+
+            if selected_date is None:
+                return Response([])
+
+            departures = departures.filter(
+                travel_date=selected_date
+            )
+
+        fares = Fare.objects.filter(
+            route_id__in=route_ids
+        ).select_related("operator")
+
+        fare_lookup = {
+            (fare.route_id, fare.operator_id): fare
+            for fare in fares
+        }
 
         results = []
 
-        for route in routes:
-            schedules = Schedule.objects.filter(route=route)
-            fares = Fare.objects.filter(route=route)
+        for departure in departures.order_by(
+            "schedule__departure_time"
+        ):
+            schedule = departure.schedule
 
-            for schedule in schedules:
-                fare = fares.first()
+            fare = fare_lookup.get(
+                (schedule.route_id, schedule.operator_id)
+            )
 
-                if not fare:
-                    continue
+            if fare is None:
+                continue
 
-                results.append({
-                    'schedule_id': schedule.id,
-                    'operator': schedule.operator.name,
-                    'route': f'{route.origin} → {route.destination}',
-                    'fare': fare.price_ksh,
-                    'departure_time': schedule.departure_time,
-                    'arrival_time': schedule.arrival_time,
-                    'booking_url': schedule.operator.booking_url,
-                    
-                })
+            results.append(
+                serialize_departure(departure, fare)
+            )
 
         return Response(results)
 
@@ -55,31 +142,42 @@ class SearchView(APIView):
 class FeaturedRoutesView(APIView):
 
     def get(self, request):
+        today = timezone.localdate()
 
-        schedules = Schedule.objects.select_related(
-            'operator', 'route'
-        ).all().order_by('departure_time')
+        departures = Departure.objects.filter(
+            is_active=True,
+            travel_date__gte=today,
+        ).select_related(
+            "schedule",
+            "schedule__operator",
+            "schedule__route",
+        ).order_by(
+            "travel_date",
+            "schedule__departure_time",
+        )
+
+        fares = Fare.objects.select_related("operator")
+
+        fare_lookup = {
+            (fare.route_id, fare.operator_id): fare
+            for fare in fares
+        }
 
         results = []
 
-        for schedule in schedules:
+        for departure in departures:
+            schedule = departure.schedule
 
-            fare = Fare.objects.filter(
-                route=schedule.route
-            ).first()
+            fare = fare_lookup.get(
+                (schedule.route_id, schedule.operator_id)
+            )
 
-            if not fare:
+            if fare is None:
                 continue
 
-            results.append({
-                'schedule_id': schedule.id,
-                'operator': schedule.operator.name,
-                'route': f'{schedule.route.origin} → {schedule.route.destination}',
-                'fare': fare.price_ksh,
-                'departure_time': schedule.departure_time,
-                'arrival_time': schedule.arrival_time,
-                'booking_url': schedule.operator.booking_url,
-            })
+            results.append(
+                serialize_departure(departure, fare)
+            )
 
             if len(results) >= 6:
                 break
