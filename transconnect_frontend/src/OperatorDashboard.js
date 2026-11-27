@@ -103,17 +103,6 @@ function OperatorDashboard({ profile }) {
             </div>
         )}
 
-        {canManageStaff && (
-          <div className="operator-dashboard-card">
-            <h3>Staff accounts</h3>
-            <p>
-              Create staff accounts and assign company roles.
-            </p>
-            <span className="operator-coming-soon">
-              Staff management
-            </span>
-          </div>
-        )}
       </div>
 
       <div className="operator-dashboard-note">

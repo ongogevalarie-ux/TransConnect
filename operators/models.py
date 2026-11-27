@@ -1,7 +1,7 @@
 from django.db import models
 
 class Operator(models.Model):
-    STATUS_CHOICES = [('active', 'Active'), ('pending', 'Pending')]
+    STATUS_CHOICES = [ ('pending', 'Pending Approval'), ('active', 'Active'), ('rejected', 'Rejected'), ('inactive', 'Inactive'),]    
     name = models.CharField(max_length=100)
     description = models.TextField(blank=True)
     contact = models.CharField(max_length=100)

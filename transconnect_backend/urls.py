@@ -30,4 +30,5 @@ urlpatterns = [
     path('api/bookings/', include('bookings.urls')),
     path('api-auth/', include('rest_framework.urls')),
     path('api/payments/', include('payments.urls')),
+    path('api/reports/', include('reports.urls')),
 ]

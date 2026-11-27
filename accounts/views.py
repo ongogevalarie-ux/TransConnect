@@ -1,7 +1,8 @@
 
 from django.contrib.auth.models import User
 from django.db import transaction
-
+from django.db.models import Count, Q
+from rest_framework.permissions import IsAdminUser
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -206,4 +207,97 @@ class OperatorMeView(APIView):
             'company': staff_profile.operator.name,
             'role': staff_profile.role,
             'role_display': staff_profile.get_role_display(),
-        })   
+        }) 
+class AdminPassengerListView(APIView):
+
+    permission_classes = [IsAdminUser]
+
+    def get(self, request):
+
+        passengers = (
+            User.objects
+            .filter(
+                is_staff=False,
+                is_superuser=False,
+                operator_staff_profile__isnull=True
+            )
+            .annotate(booking_count=Count('bookings'))
+            .order_by('-date_joined')
+        )
+
+        search = request.query_params.get('search', '').strip()
+        account_status = request.query_params.get('status', '').lower()
+
+        if search:
+            passengers = passengers.filter(
+                Q(username__icontains=search) |
+                Q(email__icontains=search) |
+                Q(first_name__icontains=search) |
+                Q(last_name__icontains=search)
+            )
+
+        if account_status == 'active':
+            passengers = passengers.filter(is_active=True)
+
+        elif account_status == 'inactive':
+            passengers = passengers.filter(is_active=False)
+
+        data = [
+            {
+                'id': passenger.id,
+                'username': passenger.username,
+                'first_name': passenger.first_name,
+                'last_name': passenger.last_name,
+                'email': passenger.email,
+                'date_joined': passenger.date_joined,
+                'is_active': passenger.is_active,
+                'booking_count': passenger.booking_count,
+            }
+            for passenger in passengers
+        ]
+
+        return Response({
+            'count': len(data),
+            'passengers': data
+        })
+
+class AdminPassengerStatusUpdateView(APIView):
+
+    permission_classes = [IsAdminUser]
+
+    def patch(self, request, passenger_id):
+
+        passenger = User.objects.filter(
+            id=passenger_id,
+            is_staff=False,
+            is_superuser=False,
+            operator_staff_profile__isnull=True
+        ).first()
+
+        if not passenger:
+            return Response(
+                {'error': 'Passenger account not found.'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        is_active = request.data.get('is_active')
+
+        if not isinstance(is_active, bool):
+            return Response(
+                {'error': 'A valid boolean is_active value is required.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        passenger.is_active = is_active
+        passenger.save(update_fields=['is_active'])
+
+        return Response({
+            'message': (
+                'Passenger account activated successfully.'
+                if is_active
+                else 'Passenger account deactivated successfully.'
+            ),
+            'id': passenger.id,
+            'username': passenger.username,
+            'is_active': passenger.is_active
+        })

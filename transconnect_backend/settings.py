@@ -61,6 +61,7 @@ INSTALLED_APPS = [
     'search_engine',
     'bookings',
     'payments',
+    'reports',
 ]
 
 MIDDLEWARE = [

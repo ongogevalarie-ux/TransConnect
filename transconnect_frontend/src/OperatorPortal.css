@@ -154,123 +154,186 @@
     padding: 27px 22px;
   }
 }
+
 .operator-dashboard {
-  max-width: 1150px;
+  max-width: 1200px;
   margin: 0 auto;
-  padding: 35px 24px;
+  padding: 45px 28px;
 }
 
 .operator-dashboard-heading {
-  margin-bottom: 28px;
+  margin-bottom: 32px;
 }
 
 .operator-dashboard-kicker {
+  display: inline-block;
   color: #174b85;
   font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 1.5px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
 }
 
 .operator-dashboard-heading h1 {
   margin: 12px 0;
   color: #172b4d;
-  font-size: 28px;
+  font-size: 32px;
+  font-weight: 750;
 }
 
 .operator-dashboard-heading p {
   color: #718096;
-  line-height: 1.6;
+  line-height: 1.7;
+  font-size: 15px;
+  max-width: 650px;
 }
 
 .operator-profile-card {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 20px;
-  padding: 24px;
-  margin-bottom: 35px;
+  padding: 26px;
+  margin-bottom: 42px;
   background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
+  border: 1px solid #e5eaf1;
+  border-radius: 14px;
+  box-shadow: 0 5px 18px rgba(23, 43, 77, 0.04);
 }
 
 .operator-profile-card div {
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 8px;
 }
 
 .operator-profile-card span {
-  color: #718096;
-  font-size: 13px;
+  color: #8492a6;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
 }
 
 .operator-profile-card strong {
   color: #172b4d;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .operator-section-heading {
-  margin-bottom: 18px;
+  margin-bottom: 22px;
   color: #172b4d;
-  font-size: 20px;
+  font-size: 21px;
+  font-weight: 750;
 }
 
 .operator-dashboard-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 20px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  align-items: stretch;
 }
 
 .operator-dashboard-card {
-  padding: 24px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 225px;
+  padding: 30px 26px;
   background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
+  border: 1px solid #e5eaf1;
+  border-top: 4px solid #174b85;
+  border-radius: 14px;
+  box-shadow: 0 5px 18px rgba(23, 43, 77, 0.05);
+  transition: transform 0.25s ease, box-shadow 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.operator-dashboard-card:nth-child(2) {
+  border-top-color: #dc3545;
+}
+
+.operator-dashboard-card:nth-child(3) {
+  border-top-color: #174b85;
+}
+
+.operator-dashboard-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 12px 28px rgba(23, 43, 77, 0.11);
 }
 
 .operator-dashboard-card h3 {
-  margin: 0 0 12px;
+  margin: 8px 0 14px;
   color: #172b4d;
+  font-size: 19px;
+  font-weight: 750;
 }
 
 .operator-dashboard-card p {
+  margin: 0 0 24px;
   color: #718096;
-  line-height: 1.6;
+  line-height: 1.7;
   font-size: 14px;
+  flex-grow: 1;
 }
 
-.operator-coming-soon {
-  display: inline-block;
-  margin-top: 10px;
+.operator-management-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
   color: #174b85;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 750;
+  text-decoration: none;
+  transition: color 0.2s ease, gap 0.2s ease;
+}
+
+.operator-management-link:hover {
+  color: #dc3545;
+  gap: 13px;
 }
 
 .operator-dashboard-note {
-  margin-top: 30px;
-  padding: 20px;
+  margin-top: 35px;
+  padding: 22px 25px;
   background: #edf3fa;
-  border-radius: 9px;
+  border-left: 4px solid #174b85;
+  border-radius: 10px;
   color: #23466e;
+}
+
+.operator-dashboard-note strong {
+  font-size: 15px;
 }
 
 .operator-dashboard-note p {
   margin-bottom: 0;
   font-size: 14px;
-  line-height: 1.6;
+  line-height: 1.7;
 }
 
 .operator-dashboard-back {
-  margin-top: 25px;
+  margin-top: 28px;
 }
 
 .operator-dashboard-back a {
   color: #174b85;
   text-decoration: none;
-  font-weight: 600;
+  font-weight: 650;
 }
 
+.operator-dashboard-back a:hover {
+  color: #dc3545;
+}
+
+/* Tablet screens */
+@media (max-width: 900px) {
+  .operator-dashboard-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Mobile screens */
 @media (max-width: 650px) {
   .operator-profile-card,
   .operator-dashboard-grid {
@@ -278,11 +341,19 @@
   }
 
   .operator-dashboard {
-    padding: 25px 16px;
+    padding: 28px 16px;
   }
 
   .operator-dashboard-heading h1 {
-    font-size: 23px;
+    font-size: 25px;
+  }
+
+  .operator-dashboard-card {
+    min-height: 190px;
+  }
+
+  .operator-profile-card {
+    gap: 20px;
   }
 }
 .tc-operator-layout {

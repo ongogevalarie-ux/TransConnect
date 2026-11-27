@@ -2,6 +2,9 @@
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "./services/api";
+import OperatorManagement from "./OperatorManagement";
+import PassengerManagement from "./PassengerManagement";
+import ReportsAnalytics from "./ReportsAnalytics";
 import "./App.css";
 
 function AdminDashboard() {
@@ -697,7 +700,14 @@ const filteredPayments = useMemo(() => {
           </div>
         </div>
       )}
+      {/* Reports and analytics */}
+<ReportsAnalytics />
 
+{/* Operator management */}
+<OperatorManagement />
+
+{/* Passenger management */}
+<PassengerManagement />
       <footer className="tc-admin-footer">
         Trans-Connect Administration · Booking Management
       </footer>

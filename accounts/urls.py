@@ -10,7 +10,9 @@ from .views import (
     RegisterView,
     OperatorRegistrationView,
     OperatorStaffCreateView,
-    OperatorMeView
+    OperatorMeView,
+    AdminPassengerListView,
+    AdminPassengerStatusUpdateView
 )
 
 class OperatorAwareTokenObtainPairView(TokenObtainPairView):
@@ -42,5 +44,15 @@ path(
     'operator/me/',
     OperatorMeView.as_view(),
     name='operator-me'
+),
+path(
+    'admin/passengers/',
+    AdminPassengerListView.as_view(),
+    name='admin-passengers'
+),
+path(
+    'admin/passengers/<int:passenger_id>/status/',
+    AdminPassengerStatusUpdateView.as_view(),
+    name='admin-passenger-status-update'
 ),
 ]
