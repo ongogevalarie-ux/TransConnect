@@ -27,6 +27,7 @@ import OperatorDashboard from "./OperatorDashboard";
 import { clearOperatorSession } from "./services/operatorApi";
 import OperatorSchedules from "./OperatorSchedules";
 import OperatorFares from "./OperatorFares";  
+import OperatorBookings from "./OperatorBookings";
 import "./OperatorPortal.css";
 import "./App.css";
 
@@ -1089,6 +1090,16 @@ function App() {
   element={
     isOperatorAuthenticated ? (
       <OperatorFares profile={operatorProfile} />
+    ) : (
+      <Navigate to="/operator-login" replace />
+    )
+  }
+/>
+<Route
+  path="/operator-bookings"
+  element={
+    isOperatorAuthenticated ? (
+      <OperatorBookings profile={operatorProfile} />
     ) : (
       <Navigate to="/operator-login" replace />
     )

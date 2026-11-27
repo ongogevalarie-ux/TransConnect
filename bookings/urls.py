@@ -1,6 +1,5 @@
 
 from django.urls import path
-
 from .views import (
     BookingListCreateView,
     BookingDetailView,
@@ -8,6 +7,8 @@ from .views import (
     AdminBookingDetailView,
     ScheduleSeatAvailabilityView,
     DepartureSeatAvailabilityView,
+    OperatorBookingListView,
+    OperatorBookingDetailView,
 )
 
 urlpatterns = [
@@ -23,6 +24,18 @@ urlpatterns = [
         '<int:pk>/',
         BookingDetailView.as_view(),
         name='booking-detail'
+    ),
+        # Operator booking management
+    path(
+        'operator/',
+        OperatorBookingListView.as_view(),
+        name='operator-booking-list'
+    ),
+
+    path(
+        'operator/<int:pk>/',
+        OperatorBookingDetailView.as_view(),
+        name='operator-booking-detail'
     ),
 
     # Administrator endpoints

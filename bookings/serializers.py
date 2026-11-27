@@ -305,3 +305,25 @@ class AdminBookingSerializer(serializers.ModelSerializer):
     def get_route(self, obj):
         route = obj.schedule.route
         return f'{route.origin} → {route.destination}'
+
+class OperatorBookingActionSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Booking
+        fields = [
+            'status',
+            'operator_confirmation_reference',
+        ]
+
+    def validate_status(self, value):
+        if value not in ['CONFIRMED', 'REJECTED']:
+            raise serializers.ValidationError(
+                "Operators can only confirm or reject bookings."
+            )
+
+        if self.instance and self.instance.status != 'PENDING':
+            raise serializers.ValidationError(
+                "Only pending bookings can be updated by operators."
+            )
+
+        return value

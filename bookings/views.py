@@ -1,24 +1,16 @@
-
 from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404
-
 from rest_framework import generics, permissions
 from rest_framework.response import Response
 from rest_framework.views import APIView
-
 from payments.models import Payment
 from schedules.models import Schedule, Departure
-
-from .models import (
-    Booking,
-    SeatReservation,
-    DepartureSeatReservation,
-)
+from .models import ( Booking, SeatReservation, DepartureSeatReservation,)
 from .seat_utils import generate_seat_numbers
-from .serializers import (
-    BookingSerializer,
-    AdminBookingSerializer,
-)
+from django.db import transaction
+from rest_framework.permissions import BasePermission
+from accounts.models import OperatorStaff
+from .serializers import ( BookingSerializer, AdminBookingSerializer, OperatorBookingActionSerializer)
 
 
 class BookingListCreateView(generics.ListCreateAPIView):
@@ -207,3 +199,103 @@ class DepartureSeatAvailabilityView(APIView):
             'occupied_count': len(occupied_seats),
             'seats': seats
         })
+class CanManageOperatorBookings(BasePermission):
+
+    allowed_roles = [
+        'COMPANY_ADMIN',
+        'OPERATIONS_MANAGER',
+        'BOOKING_OFFICER',
+    ]
+
+    def has_permission(self, request, view):
+        if not request.user or not request.user.is_authenticated:
+            return False
+
+        staff = OperatorStaff.objects.select_related(
+            'operator'
+        ).filter(
+            user=request.user
+        ).first()
+
+        if not staff:
+            return False
+
+        return (
+            staff.operator.status == 'active'
+            and staff.role in self.allowed_roles
+        )
+
+
+class OperatorBookingListView(generics.ListAPIView):
+
+    serializer_class = BookingSerializer
+    permission_classes = [
+        permissions.IsAuthenticated,
+        CanManageOperatorBookings,
+    ]
+
+    def get_queryset(self):
+        staff = OperatorStaff.objects.select_related(
+            'operator'
+        ).get(user=self.request.user)
+
+        return Booking.objects.filter(
+            schedule__operator=staff.operator
+        ).select_related(
+            'user',
+            'schedule',
+            'schedule__operator',
+            'schedule__route',
+            'departure',
+        ).prefetch_related(
+            'seat_reservations',
+            'departure_seat_reservations',
+            Prefetch(
+                'payments',
+                queryset=Payment.objects.order_by('-created_at')
+            )
+        ).order_by('-created_at')
+
+
+class OperatorBookingDetailView(generics.RetrieveUpdateAPIView):
+
+    permission_classes = [
+        permissions.IsAuthenticated,
+        CanManageOperatorBookings,
+    ]
+
+    def get_queryset(self):
+        staff = OperatorStaff.objects.select_related(
+            'operator'
+        ).get(user=self.request.user)
+
+        return Booking.objects.filter(
+            schedule__operator=staff.operator
+        ).select_related(
+            'user',
+            'schedule',
+            'schedule__operator',
+            'schedule__route',
+            'departure',
+        ).prefetch_related(
+            'seat_reservations',
+            'departure_seat_reservations',
+            Prefetch(
+                'payments',
+                queryset=Payment.objects.order_by('-created_at')
+            )
+        )
+
+    def get_serializer_class(self):
+        if self.request.method in ['PUT', 'PATCH']:
+            return OperatorBookingActionSerializer
+
+        return BookingSerializer
+
+    def perform_update(self, serializer):
+        with transaction.atomic():
+            booking = serializer.save()
+
+            if booking.status == 'REJECTED':
+                booking.departure_seat_reservations.all().delete()
+                booking.seat_reservations.all().delete()
