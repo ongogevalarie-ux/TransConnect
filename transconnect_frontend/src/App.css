@@ -6706,3 +6706,517 @@ footer span {
     gap: 7px;
   }
 }
+
+/* =========================================
+   TRANS-CONNECT DARK ADMIN SIDEBAR
+========================================= */
+
+.tc-admin-layout {
+  display: flex;
+  min-height: 100vh;
+  background: #0b1120;
+  color: #e5e7eb;
+}
+
+.tc-admin-sidebar {
+  width: 255px;
+  min-width: 255px;
+  min-height: 100vh;
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 25px 17px;
+  background: #111827;
+  border-right: 1px solid #263244;
+  z-index: 100;
+}
+
+.tc-admin-sidebar .tc-admin-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 7px 20px;
+  text-decoration: none;
+  color: #ffffff;
+}
+
+.tc-admin-sidebar .tc-admin-brand-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  background: #dc2626;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.tc-admin-sidebar .tc-admin-brand strong,
+.tc-admin-sidebar .tc-admin-brand small {
+  display: block;
+}
+
+.tc-admin-sidebar .tc-admin-brand strong {
+  font-size: 16px;
+}
+
+.tc-admin-sidebar .tc-admin-brand small {
+  margin-top: 4px;
+  color: #9ca3af;
+  font-size: 10px;
+  letter-spacing: 1.2px;
+}
+
+.tc-admin-sidebar-divider {
+  height: 1px;
+  background: #293548;
+  margin-bottom: 24px;
+}
+
+.tc-admin-navigation {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.tc-admin-navigation::-webkit-scrollbar {
+  display: none;
+}
+
+.tc-admin-nav-group {
+  margin-bottom: 22px;
+}
+
+.tc-admin-nav-heading {
+  display: block;
+  padding: 0 11px;
+  margin-bottom: 10px;
+  color: #778399;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.3px;
+}
+
+.tc-admin-nav-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 13px 12px;
+  margin-bottom: 4px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #aeb9ca;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.tc-admin-nav-item:hover {
+  background: #202c40;
+  color: #ffffff;
+  transform: translateX(2px);
+}
+
+.tc-admin-nav-item.active {
+  background: #26364f;
+  color: #ffffff;
+  box-shadow: inset 3px 0 #dc2626;
+  font-weight: 700;
+}
+
+.tc-admin-nav-item.active .tc-admin-nav-icon {
+  color: #f87171;
+}
+
+.tc-admin-nav-icon {
+  width: 20px;
+  text-align: center;
+  font-size: 17px;
+}
+
+.tc-admin-sidebar-bottom {
+  border-top: 1px solid #293548;
+  padding-top: 17px;
+}
+
+.tc-admin-user {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 7px;
+  margin-bottom: 14px;
+}
+
+.tc-admin-user-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #293b55;
+  color: #ffffff;
+  font-weight: 800;
+}
+
+.tc-admin-user strong,
+.tc-admin-user small {
+  display: block;
+}
+
+.tc-admin-user strong {
+  color: #ffffff;
+  font-size: 12px;
+}
+
+.tc-admin-user small {
+  color: #9ca3af;
+  font-size: 11px;
+  margin-top: 3px;
+}
+
+.tc-admin-sidebar-link,
+.tc-admin-sidebar-logout {
+  display: block;
+  width: 100%;
+  padding: 11px;
+  margin-top: 5px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #aeb9ca;
+  text-align: left;
+  text-decoration: none;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.tc-admin-sidebar-link:hover {
+  background: #202c40;
+  color: #ffffff;
+}
+
+.tc-admin-sidebar-logout {
+  color: #f87171;
+}
+
+.tc-admin-sidebar-logout:hover {
+  background: #3a2029;
+}
+
+.tc-admin-layout-content {
+  flex: 1;
+  min-width: 0;
+  min-height: 100vh;
+  background: #0b1120;
+}
+
+/* Dashboard content dark theme */
+
+.tc-admin-layout-content .tc-admin-page {
+  min-height: 100vh;
+  padding: 35px;
+  background: #0b1120;
+  color: #e5e7eb;
+}
+
+.tc-admin-layout-content .tc-admin-header h1,
+.tc-admin-layout-content .tc-admin-section h2 {
+  color: #f9fafb;
+}
+
+.tc-admin-layout-content .tc-admin-header p,
+.tc-admin-layout-content .tc-admin-section p {
+  color: #9ca3af;
+}
+
+.tc-admin-layout-content .tc-admin-section,
+.tc-admin-layout-content .tc-admin-stat-card {
+  background: #111827;
+  border: 1px solid #263244;
+  color: #e5e7eb;
+}
+
+.tc-admin-layout-content .tc-admin-stat-card span,
+.tc-admin-layout-content .tc-admin-stat-card small {
+  color: #9ca3af;
+}
+
+.tc-admin-layout-content .tc-admin-stat-card strong {
+  color: #ffffff;
+}
+
+.tc-admin-layout-content .tc-admin-toolbar input,
+.tc-admin-layout-content .tc-admin-toolbar select {
+  background: #1f2937;
+  border: 1px solid #374151;
+  color: #ffffff;
+}
+
+.tc-admin-layout-content .tc-admin-table th {
+  background: #1f2937;
+  color: #cbd5e1;
+}
+
+.tc-admin-layout-content .tc-admin-table td {
+  border-color: #293548;
+  color: #d1d5db;
+}
+
+.tc-admin-layout-content .tc-admin-table tr:hover {
+  background: #182235;
+}
+
+.tc-admin-layout-content .tc-admin-footer {
+  color: #778399;
+}
+
+/* Responsive sidebar */
+
+/* MOBILE ADMIN DASHBOARD */
+
+@media (max-width: 600px) {
+  .tc-admin-layout {
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  /* Compact mobile sidebar */
+  .tc-admin-sidebar {
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    min-height: 0;
+    position: relative;
+    padding: 14px;
+    border-right: none;
+    border-bottom: 1px solid #263244;
+  }
+
+  .tc-admin-sidebar .tc-admin-brand {
+    padding: 0 5px 12px;
+  }
+
+  .tc-admin-sidebar .tc-admin-brand-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .tc-admin-sidebar-divider {
+    display: none;
+  }
+
+  /* Horizontally scrollable navigation */
+  .tc-admin-navigation {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 12px;
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 12px 0 5px;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .tc-admin-navigation::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tc-admin-nav-group {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 5px;
+    min-width: max-content;
+    margin-bottom: 0;
+  }
+
+  .tc-admin-nav-heading {
+    display: none;
+  }
+
+  .tc-admin-nav-item {
+    width: auto;
+    min-height: 42px;
+    padding: 10px 12px;
+    margin-bottom: 0;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+
+  .tc-admin-nav-item:hover {
+    transform: none;
+  }
+
+  /* Keep administrator and logout controls accessible */
+  .tc-admin-sidebar-bottom {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 5px;
+    margin-top: 10px;
+    padding-top: 10px;
+  }
+
+  .tc-admin-user {
+    grid-column: 1 / -1;
+    margin-bottom: 2px;
+    padding: 5px;
+  }
+
+  .tc-admin-sidebar-link,
+  .tc-admin-sidebar-logout {
+    width: 100%;
+    margin-top: 0;
+    padding: 10px;
+    font-size: 12px;
+  }
+
+  /* Main dashboard content */
+  .tc-admin-layout-content {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .tc-admin-layout-content .tc-admin-page {
+    padding: 20px 13px;
+  }
+
+  .tc-admin-header {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .tc-admin-overview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .tc-admin-overview-card {
+    padding: 14px;
+  }
+
+  .tc-admin-overview-card strong {
+    font-size: 19px;
+  }
+}
+
+/* Extra-small phones */
+@media (max-width: 380px) {
+  .tc-admin-overview-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .tc-admin-layout-content .tc-admin-page {
+    padding: 16px 10px;
+  }
+
+  .tc-admin-nav-item {
+    padding: 9px 10px;
+  }
+}
+/* ADMIN OVERVIEW SUMMARY CARDS */
+
+.tc-admin-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin: 22px 0 28px;
+}
+
+.tc-admin-overview-card {
+  min-width: 0;
+  padding: 22px;
+  background: #111827;
+  border: 1px solid #263244;
+  border-radius: 13px;
+  color: #e5e7eb;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.tc-admin-overview-card:hover {
+  transform: translateY(-3px);
+  border-color: #475569;
+}
+
+.tc-admin-overview-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  color: #9ca3af;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tc-admin-overview-card strong {
+  display: block;
+  margin: 19px 0 9px;
+  color: #ffffff;
+  font-size: 25px;
+  overflow-wrap: anywhere;
+}
+
+.tc-admin-overview-card small {
+  color: #9ca3af;
+  font-size: 11px;
+}
+
+.tc-admin-overview-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 35px;
+  height: 35px;
+  padding: 5px;
+  border-radius: 9px;
+  background: #26364f;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.tc-admin-overview-card.revenue {
+  border-top: 3px solid #22c55e;
+}
+
+.tc-admin-overview-card.passengers {
+  border-top: 3px solid #3b82f6;
+}
+
+.tc-admin-overview-card.operators {
+  border-top: 3px solid #a78bfa;
+}
+
+.tc-admin-overview-card.verified {
+  border-top: 3px solid #06b6d4;
+}
+
+@media (max-width: 1100px) {
+  .tc-admin-overview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 500px) {
+  .tc-admin-overview-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .tc-admin-overview-card {
+    padding: 17px;
+  }
+}

@@ -7,7 +7,7 @@ import PassengerManagement from "./PassengerManagement";
 import ReportsAnalytics from "./ReportsAnalytics";
 import "./App.css";
 
-function AdminDashboard() {
+function AdminDashboard({ activeSection, setActiveSection }) {
   const [bookings, setBookings] = useState([]);
   const [payments, setPayments] = useState([]);
   const [paymentsLoading, setPaymentsLoading] = useState(true);
@@ -21,6 +21,8 @@ function AdminDashboard() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [selectedBooking, setSelectedBooking] = useState(null);
+  const [overviewReport, setOverviewReport] = useState(null);
+const [overviewReportLoading, setOverviewReportLoading] = useState(false);
 
   const navigate = useNavigate();
 
@@ -89,6 +91,38 @@ const getPayments = useCallback(async () => {
     getBookings();
     getPayments();
   }, [getBookings, getPayments]);
+  // Retrieve summary figures for the dashboard overview.
+useEffect(() => {
+  if (activeSection !== "overview") return;
+
+  let isMounted = true;
+
+  const getOverviewReport = async () => {
+    try {
+      setOverviewReportLoading(true);
+
+      const response = await api.get("reports/admin/", {
+        params: { period: "12m" },
+      });
+
+      if (isMounted) {
+        setOverviewReport(response.data);
+      }
+    } catch (err) {
+      console.error("Unable to retrieve overview statistics:", err);
+    } finally {
+      if (isMounted) {
+        setOverviewReportLoading(false);
+      }
+    }
+  };
+
+  getOverviewReport();
+
+  return () => {
+    isMounted = false;
+  };
+}, [activeSection]);
 
   const refreshDashboard = () => {
   getBookings();
@@ -201,6 +235,14 @@ const filteredPayments = useMemo(() => {
   const statusClass = status =>
     `tc-admin-status ${String(status || "").toLowerCase()}`;
 
+  const sectionTitles = {
+  overview: "Administrator Dashboard",
+  operators: "Operator Management",
+  passengers: "Passenger Management",
+  bookings: "Booking Management",
+  payments: "Payment Monitoring",
+  reports: "Reports & Analytics",
+};
   if (loading && bookings.length === 0) {
     return (
       <div className="tc-admin-loading">
@@ -218,8 +260,12 @@ const filteredPayments = useMemo(() => {
       <header className="tc-admin-header">
         <div>
           <span className="tc-admin-eyebrow">TRANS-CONNECT</span>
-          <h1>Administrator Dashboard</h1>
-          <p>Manage bookings and monitor platform activity.</p>
+          <h1>{sectionTitles[activeSection]}</h1>
+          <p>
+  {activeSection === "overview"
+    ? "Welcome to your Trans-Connect administration workspace."
+    : `Manage and monitor ${sectionTitles[activeSection].toLowerCase()}.`}
+</p>
         </div>
 
         <button
@@ -243,6 +289,7 @@ const filteredPayments = useMemo(() => {
       )}
 
       {/* Statistics */}
+      {activeSection === "overview" && (
       <section className="tc-admin-stats">
 
         <div className="tc-admin-stat-card">
@@ -270,9 +317,82 @@ const filteredPayments = useMemo(() => {
         </div>
 
       </section>
+      )}
 
+      {/* Additional platform overview statistics */}
+{activeSection === "overview" && (
+  <section className="tc-admin-overview-grid">
+
+    <div className="tc-admin-overview-card revenue">
+      <div className="tc-admin-overview-card-top">
+        <span>Verified Revenue</span>
+        <span className="tc-admin-overview-icon">KSh</span>
+      </div>
+
+      <strong>
+        {overviewReportLoading
+          ? "Loading..."
+          : `KSh ${Number(
+              overviewReport?.verified_revenue || 0
+            ).toLocaleString("en-KE", {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })}`}
+      </strong>
+
+      <small>Safaricom-verified payments</small>
+    </div>
+
+    <div className="tc-admin-overview-card passengers">
+      <div className="tc-admin-overview-card-top">
+        <span>Total Passengers</span>
+        <span className="tc-admin-overview-icon">👥</span>
+      </div>
+
+      <strong>
+        {overviewReportLoading
+          ? "Loading..."
+          : (overviewReport?.passenger_statistics?.total ?? 0).toLocaleString("en-KE")}
+      </strong>
+
+      <small>Registered passenger accounts</small>
+    </div>
+
+    <div className="tc-admin-overview-card operators">
+      <div className="tc-admin-overview-card-top">
+        <span>Total Operators</span>
+        <span className="tc-admin-overview-icon">🚌</span>
+      </div>
+
+      <strong>
+        {overviewReportLoading
+          ? "Loading..."
+          : (overviewReport?.operator_statistics?.total ?? 0).toLocaleString("en-KE")}
+      </strong>
+
+      <small>Transport companies registered</small>
+    </div>
+
+    <div className="tc-admin-overview-card verified">
+      <div className="tc-admin-overview-card-top">
+        <span>Verified Payments</span>
+        <span className="tc-admin-overview-icon">✓</span>
+      </div>
+
+      <strong>
+        {overviewReportLoading
+          ? "Loading..."
+          : (overviewReport?.payment_statistics?.verified ?? 0).toLocaleString("en-KE")}
+      </strong>
+
+      <small>Successfully verified transactions</small>
+    </div>
+
+  </section>
+)}
       {/* Booking management */}
-      <section className="tc-admin-section">
+{(activeSection === "overview" || activeSection === "bookings") && (
+<section className="tc-admin-section">
 
         <div className="tc-admin-section-heading">
           <div>
@@ -414,7 +534,9 @@ const filteredPayments = useMemo(() => {
         )}
 
       </section>
+      )}
       {/* Payment monitoring */}
+{activeSection === "payments" && (
 <section className="tc-admin-section tc-admin-payments">
 
   <div className="tc-admin-section-heading">
@@ -586,6 +708,7 @@ const filteredPayments = useMemo(() => {
   </div>
 
 </section>
+)}
       {/* Booking details modal */}
       {selectedBooking && (
         <div
@@ -701,13 +824,19 @@ const filteredPayments = useMemo(() => {
         </div>
       )}
       {/* Reports and analytics */}
-<ReportsAnalytics />
+{activeSection === "reports" && (
+  <ReportsAnalytics />
+)}
 
 {/* Operator management */}
-<OperatorManagement />
+{activeSection === "operators" && (
+  <OperatorManagement />
+)}
 
 {/* Passenger management */}
-<PassengerManagement />
+{activeSection === "passengers" && (
+  <PassengerManagement />
+)}
       <footer className="tc-admin-footer">
         Trans-Connect Administration · Booking Management
       </footer>

@@ -831,40 +831,114 @@ function UserLayout({ user, onLogout }) {
 // ADMINISTRATOR LAYOUT
 // ------------------------------------
 
+
 function AdminLayout({ user, onLogout }) {
+  const [activeSection, setActiveSection] = useState("overview");
+
+  const navigationGroups = [
+    {
+      title: "MAIN",
+      items: [
+        { id: "overview", label: "Overview", icon: "⌂" },
+      ],
+    },
+    {
+      title: "MANAGEMENT",
+      items: [
+        { id: "operators", label: "Operators", icon: "▦" },
+        { id: "passengers", label: "Passengers", icon: "♙" },
+        { id: "bookings", label: "Bookings", icon: "▤" },
+      ],
+    },
+    {
+      title: "FINANCIAL",
+      items: [
+        { id: "payments", label: "Payments", icon: "▣" },
+      ],
+    },
+    {
+      title: "MONITORING",
+      items: [
+        { id: "reports", label: "Reports & Analytics", icon: "▥" },
+      ],
+    },
+  ];
+
   return (
     <div className="tc-admin-layout">
-      <header className="tc-admin-topbar">
+
+      <aside className="tc-admin-sidebar">
         <Link to="/admin-dashboard" className="tc-admin-brand">
           <span className="tc-admin-brand-icon">TC</span>
-
           <span>
             <strong>Trans-Connect</strong>
-            <small>Administration Portal</small>
+            <small>ADMIN PORTAL</small>
           </span>
         </Link>
 
-        <div className="tc-admin-topbar-right">
-          <span>
-            Administrator: <strong>{user || "Admin"}</strong>
-          </span>
+        <div className="tc-admin-sidebar-divider" />
 
-          <Link to="/" className="tc-admin-public-link">
-            View website
+        <nav className="tc-admin-navigation">
+          {navigationGroups.map((group) => (
+            <div className="tc-admin-nav-group" key={group.title}>
+              <span className="tc-admin-nav-heading">
+                {group.title}
+              </span>
+
+              {group.items.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`tc-admin-nav-item ${
+                    activeSection === item.id ? "active" : ""
+                  }`}
+                  onClick={() => setActiveSection(item.id)}
+                >
+                  <span className="tc-admin-nav-icon">
+                    {item.icon}
+                  </span>
+                  <span>{item.label}</span>
+                </button>
+              ))}
+            </div>
+          ))}
+        </nav>
+
+        <div className="tc-admin-sidebar-bottom">
+          <div className="tc-admin-user">
+            <div className="tc-admin-user-avatar">
+              {(user || "A").charAt(0).toUpperCase()}
+            </div>
+            <div>
+              <strong>{user || "Admin"}</strong>
+              <small>Administrator</small>
+            </div>
+          </div>
+
+          <Link to="/" className="tc-admin-sidebar-link">
+            ↗ View website
           </Link>
 
-          <button className="tc-admin-logout" onClick={onLogout}>
-            Logout
+          <button
+            className="tc-admin-sidebar-logout"
+            onClick={onLogout}
+          >
+            ⇥ Logout
           </button>
         </div>
-      </header>
+      </aside>
 
       <main className="tc-admin-layout-content">
-        <AdminDashboard />
+        <AdminDashboard
+          activeSection={activeSection}
+          setActiveSection={setActiveSection}
+        />
       </main>
+
     </div>
   );
 }
+
 // ------------------------------------
 // OPERATOR PORTAL LAYOUT
 // ------------------------------------
