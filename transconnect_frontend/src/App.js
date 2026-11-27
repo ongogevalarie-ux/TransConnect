@@ -26,6 +26,7 @@ import OperatorLogin from "./OperatorLogin";
 import OperatorDashboard from "./OperatorDashboard";
 import { clearOperatorSession } from "./services/operatorApi";
 import OperatorSchedules from "./OperatorSchedules";
+import OperatorFares from "./OperatorFares";  
 import "./OperatorPortal.css";
 import "./App.css";
 
@@ -1083,6 +1084,17 @@ function App() {
     )
   }
 />
+<Route
+  path="/operator-fares"
+  element={
+    isOperatorAuthenticated ? (
+      <OperatorFares profile={operatorProfile} />
+    ) : (
+      <Navigate to="/operator-login" replace />
+    )
+  }
+/>
+
 
       {/* Unknown routes */}
       <Route path="*" element={<Navigate to="/" replace />} />

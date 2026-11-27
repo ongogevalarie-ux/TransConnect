@@ -72,17 +72,20 @@ function OperatorDashboard({ profile }) {
   </div>
 )}
 
-        {canManageFares && (
-          <div className="operator-dashboard-card">
-            <h3>Fare management</h3>
-            <p>
-              Add and update fares for your company's routes.
-            </p>
-            <span className="operator-coming-soon">
-              Fare management
-            </span>
-          </div>
-        )}
+       {canManageFares && (
+  <div className="operator-dashboard-card">
+    <h3>Fare management</h3>
+    <p>
+      Add, update and manage fares for your company's routes.
+    </p>
+    <Link
+      to="/operator-fares"
+      className="operator-management-link"
+    >
+      Manage fares →
+    </Link>
+  </div>
+)}
 
         {canManageBookings && (
           <div className="operator-dashboard-card">
