@@ -20,6 +20,12 @@ function OperatorDashboard({ profile }) {
     "OPERATIONS_MANAGER",
   ].includes(role);
 
+  const canManageManifests = [
+  "COMPANY_ADMIN",
+  "OPERATIONS_MANAGER",
+  "BOOKING_OFFICER",
+].includes(role);
+
   const canManageStaff = role === "COMPANY_ADMIN";
 
   return (
@@ -69,9 +75,22 @@ function OperatorDashboard({ profile }) {
     >
       Manage schedules →
     </Link>
-  </div>
+  </div> 
+  
 )}
-
+<div className="operator-dashboard-card">
+  <h3>Departures</h3>
+  <p>
+    Create dated trips, view upcoming journeys and manage
+    departure availability.
+  </p>
+  <Link
+    to="/operator-departures"
+    className="operator-management-link"
+  >
+    Manage departures →
+  </Link>
+</div>
        {canManageFares && (
   <div className="operator-dashboard-card">
     <h3>Fare management</h3>
@@ -85,6 +104,9 @@ function OperatorDashboard({ profile }) {
       Manage fares →
     </Link>
   </div>
+
+  
+
 )}
 
         {canManageBookings && (
@@ -101,8 +123,54 @@ function OperatorDashboard({ profile }) {
                     Manage bookings →
                 </Link>
             </div>
+            
         )}
+                {canManageManifests && (
+            <div className="operator-dashboard-card">
+            <h3>Manifests</h3>
+            <p>
+                 View passenger lists, allocated seats and booking
+                    information for each departure.
+            </p>
+            <Link
+                to="/operator-manifests"
+                className="operator-management-link"
+            >
+                    Manage manifests →
+                </Link>
+            </div>
+        )}
+        <div className="operator-dashboard-card">
+  <h3>Reports & Analytics</h3>
 
+  <p>
+    View booking statistics, verified revenue, popular routes
+    and transport performance reports.
+  </p>
+
+  <Link
+    to="/operator-reports"
+    className="operator-management-link"
+  >
+    View reports →
+  </Link>
+
+</div>
+ <div className="operator-dashboard-card">
+  <h3>Notifications</h3>
+
+  <p>
+    View booking updates, payment confirmations, schedule
+    notifications and company announcements.
+  </p>
+
+  <Link
+    to="/operator-notifications"
+    className="operator-management-link"
+  >
+    View notifications →
+  </Link>
+</div>
       </div>
 
       <div className="operator-dashboard-note">

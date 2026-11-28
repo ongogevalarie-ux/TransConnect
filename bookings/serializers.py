@@ -2,8 +2,9 @@
 from datetime import timedelta
 
 from django.db import transaction, IntegrityError
+from django.utils.timezone import now
 from rest_framework import serializers
-
+from django.utils import timezone
 from .models import Booking, SeatReservation, DepartureSeatReservation
 from .seat_utils import generate_seat_numbers
 from fares.models import Fare
@@ -146,6 +147,23 @@ class BookingSerializer(serializers.ModelSerializer):
 
         return str(fare.price_ksh * obj.seats_requested)
 
+    def validate_departure_time(self, departure, schedule):
+        now = timezone.localtime()
+        current_date = now.date()
+        current_time = now.replace(tzinfo=None).time()
+
+        if departure.travel_date < current_date:
+            raise serializers.ValidationError(
+            'This departure date has already passed. Please select another departure time.'
+        )
+
+        if (
+            departure.travel_date == current_date
+            and schedule.departure_time <= current_time
+        ):
+            raise serializers.ValidationError(
+            'This coach has already departed. Please select another departure time.'
+        )
     def validate(self, attrs):
         schedule = attrs.get('schedule')
         departure = attrs.get('departure')
@@ -173,6 +191,7 @@ class BookingSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({
                     'departure': 'This departure is currently unavailable.'
                 })
+            self.validate_departure_time(departure, schedule)
 
         if len(seat_numbers) != seats_requested:
             raise serializers.ValidationError({
@@ -232,6 +251,12 @@ class BookingSerializer(serializers.ModelSerializer):
 
         try:
             with transaction.atomic():
+                departure = validated_data.get('departure')
+                schedule = validated_data.get('schedule')
+
+                if departure:
+                    self.validate_departure_time(departure, schedule)
+
                 booking = Booking.objects.create(**validated_data)
 
                 DepartureSeatReservation.objects.bulk_create([

@@ -1,23 +1,57 @@
+
 from datetime import date, timedelta
 
 from django.utils import timezone
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
-
+from bookings.models import DepartureSeatReservation
 from routes.models import Route
 from fares.models import Fare
 from schedules.models import Schedule, Departure
+
 
 
 def serialize_departure(departure, fare):
     schedule = departure.schedule
     route = schedule.route
 
+    now = timezone.localtime()
+
+    # Count seats occupied by pending or confirmed bookings.
+    occupied_count = DepartureSeatReservation.objects.filter(
+        departure=departure,
+        booking__status__in=["PENDING", "CONFIRMED"]
+    ).values("seat_number").distinct().count()
+
+    available_count = max(
+        schedule.seat_capacity - occupied_count,
+        0
+    )
+
+    # Determine departure availability.
+    if not departure.is_active:
+        availability_status = "INACTIVE"
+
+    elif departure.travel_date < now.date():
+        availability_status = "DEPARTED"
+
+    elif (
+        departure.travel_date == now.date()
+        and schedule.departure_time <= now.time().replace(tzinfo=None)
+    ):
+        availability_status = "DEPARTED"
+
+    elif available_count == 0:
+        availability_status = "FULLY_BOOKED"
+
+    else:
+        availability_status = "AVAILABLE"
+
     arrival_date = departure.travel_date
 
-    # An arrival time equal to or earlier than departure means
-    # the journey arrives on the following day.
+    # An arrival time equal to or earlier than departure
+    # means the journey arrives on the following day.
     if schedule.arrival_time <= schedule.departure_time:
         arrival_date += timedelta(days=1)
 
@@ -34,7 +68,13 @@ def serialize_departure(departure, fare):
         "departure_time": schedule.departure_time.strftime("%H:%M"),
         "arrival_time": schedule.arrival_time.strftime("%H:%M"),
         "booking_url": schedule.operator.booking_url,
+
+        "availability_status": availability_status,
+        "seat_capacity": schedule.seat_capacity,
+        "occupied_seats": occupied_count,
+        "available_seats": available_count,
     }
+
 
 
 class SearchView(APIView):
@@ -57,7 +97,12 @@ class SearchView(APIView):
                 selected_date = date.fromisoformat(travel_date)
             except (ValueError, TypeError):
                 return Response(
-                    {"error": "Please provide a valid travel date in YYYY-MM-DD format."},
+                    {
+                        "error": (
+                            "Please provide a valid travel date "
+                            "in YYYY-MM-DD format."
+                        )
+                    },
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
@@ -82,7 +127,6 @@ class SearchView(APIView):
 
         departures = Departure.objects.filter(
             schedule__route_id__in=route_ids,
-            is_active=True,
             travel_date__gte=today,
         ).select_related(
             "schedule",
@@ -145,7 +189,6 @@ class FeaturedRoutesView(APIView):
         today = timezone.localdate()
 
         departures = Departure.objects.filter(
-            is_active=True,
             travel_date__gte=today,
         ).select_related(
             "schedule",
@@ -179,7 +222,7 @@ class FeaturedRoutesView(APIView):
                 serialize_departure(departure, fare)
             )
 
-            if len(results) >= 6:
+            if len(results) >= 18:
                 break
 
         return Response(results)

@@ -9,6 +9,7 @@ from .views import (
     DepartureSeatAvailabilityView,
     OperatorBookingListView,
     OperatorBookingDetailView,
+    OperatorReportsView
 )
 
 urlpatterns = [
@@ -64,4 +65,9 @@ urlpatterns = [
         DepartureSeatAvailabilityView.as_view(),
         name='departure-seat-availability'
     ),
+    path(
+    'operator/reports/',
+    OperatorReportsView.as_view(),
+    name='operator-reports',
+),
 ]

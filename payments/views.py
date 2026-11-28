@@ -12,6 +12,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from bookings.models import Booking
+from notifications.models import Notification
 from fares.models import Fare
 from .models import Payment
 from .serializers import (PaymentInitiationSerializer,AdminPaymentSerializer,)
@@ -22,17 +23,39 @@ logger = logging.getLogger(__name__)
 
 def confirm_booking_after_verified_payment(payment):
     """
-    Confirm a booking only after Safaricom has verified
-    that its payment was successful.
+    Confirm a booking and notify the operator only after
+    Safaricom has verified successful payment.
     """
+
     payment.refresh_from_db()
 
     if payment.status == "SUCCESS" and payment.safaricom_verified:
+
         booking = payment.booking
 
+        # Confirm the booking if it is still pending.
         if booking.status == "PENDING":
             booking.status = "CONFIRMED"
             booking.save(update_fields=["status", "updated_at"])
+
+        operator = booking.schedule.operator
+        route = booking.schedule.route
+
+        # Create one notification for this specific payment.
+        Notification.objects.get_or_create(
+            payment=payment,
+            notification_type="PAYMENT",
+            defaults={
+                "operator": operator,
+                "recipient": None,
+                "title": "Payment Successfully Received",
+                "message": (
+                    f"Payment of KSh {payment.amount} has been "
+                    f"verified for a booking from "
+                    f"{route.origin} to {route.destination}."
+                ),
+            }
+        )
 
         return True
 

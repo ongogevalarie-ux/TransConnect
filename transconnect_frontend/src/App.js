@@ -28,6 +28,11 @@ import { clearOperatorSession } from "./services/operatorApi";
 import OperatorSchedules from "./OperatorSchedules";
 import OperatorFares from "./OperatorFares";  
 import OperatorBookings from "./OperatorBookings";
+import OperatorDepartures from "./OperatorDepartures";
+import OperatorManifests from "./OperatorManifests";
+import OperatorReports from "./OperatorReports";
+import OperatorNotifications from "./OperatorNotifications";
+import "./OperatorNotifications.css";
 import "./OperatorPortal.css";
 import "./App.css";
 
@@ -65,6 +70,16 @@ const getTomorrowDateString = () => {
 
 
 function JourneyCard({ journey, onBook }) {
+  const availabilityStatus = journey.availability_status || "AVAILABLE";
+
+const isAvailable = availabilityStatus === "AVAILABLE";
+
+const statusLabels = {
+  AVAILABLE: "Available",
+  DEPARTED: "Departed",
+  INACTIVE: "Inactive",
+  FULLY_BOOKED: "Fully booked",
+};
   const [logoFailed, setLogoFailed] = useState(false);
 
   const operatorName =
@@ -115,10 +130,10 @@ const operatorLogo =
           <span>Transport operator</span>
         </div>
 
-        <span className="tc-availability">
-          <span></span>
-          Available
-        </span>
+        <span className={`tc-availability ${availabilityStatus.toLowerCase()}`}>
+  <span></span>
+  {statusLabels[availabilityStatus] || "Unavailable"}
+</span>
       </div>
 
       <div className="tc-journey-route">
@@ -160,12 +175,16 @@ const operatorLogo =
         </div>
 
         <button
-          className="tc-journey-book-button"
-          onClick={() => onBook(journey)}
-          disabled={!journey.schedule_id}
-        >
-          Book journey <span>→</span>
-        </button>
+  className="tc-journey-book-button"
+  onClick={() => onBook(journey)}
+  disabled={!journey.schedule_id || !isAvailable}
+>
+  {isAvailable ? (
+    <>Book journey <span>→</span></>
+  ) : (
+    "Unavailable"
+  )}
+</button>
       </div>
     </article>
   );
@@ -181,6 +200,11 @@ function Home() {
   const [destination, setDestination] = useState("");
   const [travelDate, setTravelDate] = useState(getTomorrowDateString()); 
 
+  const [selectedPopularJourney, setSelectedPopularJourney] = useState(null);
+  const [popularTravelDate, setPopularTravelDate] = useState(
+  getTomorrowDateString()
+  );
+  const [popularDateLoading, setPopularDateLoading] = useState(false);
   const [results, setResults] = useState([]);
   const [featuredRoutes, setFeaturedRoutes] = useState([]);
 
@@ -191,6 +215,7 @@ function Home() {
   const [hasSearched, setHasSearched] = useState(false);
 
   const [sortBy, setSortBy] = useState("default");
+  const [availabilityFilter, setAvailabilityFilter] = useState("ALL");
 
   const navigate = useNavigate();
   const handleSwap = () => {
@@ -214,11 +239,11 @@ function Home() {
     setResults([]);
 
     try {
-      const response = await api.get("search/", {
+   const response = await api.get("search/", {
   params: {
     origin: origin.trim(),
     destination: destination.trim(),
-    travelDate: travelDate,
+    travel_date: travelDate,
   },
 });
 
@@ -237,18 +262,81 @@ function Home() {
   };
 
   // Booking requires an authenticated passenger.
-  const handleBooking = (journey) => {
-    const token = localStorage.getItem("access_token");
+  // Open the calendar when a popular journey is selected.
+const handlePopularJourney = (journey) => {
+  setSelectedPopularJourney(journey);
+  setPopularTravelDate(getTomorrowDateString());
+  setError("");
+};
 
-    if (!token) {
-      navigate("/login");
+// Book a selected departure from the search results.
+const handleBooking = (journey) => {
+  const token = localStorage.getItem("access_token");
+
+  if (!token) {
+    navigate("/login");
+    return;
+  }
+
+  navigate(`/book/${journey.schedule_id}`, {
+    state: { journey },
+  });
+};
+
+// Find the selected operator's departure for the chosen date.
+const handlePopularDateSubmit = async (e) => {
+  e.preventDefault();
+
+  if (!selectedPopularJourney || !popularTravelDate) return;
+
+  setPopularDateLoading(true);
+  setError("");
+
+  try {
+    const response = await api.get("search/", {
+      params: {
+        origin: selectedPopularJourney.origin,
+        destination: selectedPopularJourney.destination,
+        travel_date: popularTravelDate,
+      },
+    });
+
+    const journeys = getList(response.data);
+
+    const selectedOperator =
+      typeof selectedPopularJourney.operator === "object"
+        ? selectedPopularJourney.operator?.name
+        : selectedPopularJourney.operator;
+
+    const matchingJourney = journeys.find((journey) => {
+      const operator =
+        typeof journey.operator === "object"
+          ? journey.operator?.name
+          : journey.operator;
+
+      return (
+        operator?.trim().toLowerCase() ===
+        selectedOperator?.trim().toLowerCase()
+      );
+    });
+
+    if (!matchingJourney) {
+      setError(
+        `No departure for ${selectedOperator} was found on ${popularTravelDate}. Please choose another date.`
+      );
       return;
     }
 
-    navigate(`/book/${journey.schedule_id}`, {
-      state: { journey },
-    });
-  };
+    setSelectedPopularJourney(null);
+    handleBooking(matchingJourney);
+
+  } catch (err) {
+    console.error("Popular journey date search failed:", err);
+    setError("Unable to find a departure for that date. Please try again.");
+  } finally {
+    setPopularDateLoading(false);
+  }
+};
 
   // Load featured journeys separately from search results.
   useEffect(() => {
@@ -267,10 +355,22 @@ function Home() {
     fetchFeaturedRoutes();
   }, []);
 
-  const displayedRoutes = hasSearched ? results : featuredRoutes;
-  const sortedRoutes = [...displayedRoutes].sort((a, b) => {
-  const fareA = Number(String(a.fare ?? "").replace(/[^\d.]/g, "")) || 0;
-  const fareB = Number(String(b.fare ?? "").replace(/[^\d.]/g, "")) || 0;
+const displayedRoutes = hasSearched ? results : featuredRoutes;
+
+// Filter routes by availability.
+const filteredRoutes = displayedRoutes.filter((journey) => {
+  if (availabilityFilter === "ALL") return true;
+
+  return journey.availability_status === availabilityFilter;
+});
+
+// Sort the filtered routes.
+const sortedRoutes = [...filteredRoutes].sort((a, b) => {
+  const fareA =
+    Number(String(a.fare ?? "").replace(/[^\d.]/g, "")) || 0;
+
+  const fareB =
+    Number(String(b.fare ?? "").replace(/[^\d.]/g, "")) || 0;
 
   const timeToMinutes = (time) => {
     if (!time) return Infinity;
@@ -304,7 +404,6 @@ function Home() {
 
   return 0;
 });
-
   return (
     <div className="tc-home">
 
@@ -335,7 +434,7 @@ function Home() {
               </span>
 
               <h1>
-                Travel across Kenya.
+                Travel across the Country.
                 <br />
                 <span>Plan with confidence.</span>
               </h1>
@@ -490,7 +589,7 @@ function Home() {
               </span>
 
               <h2>
-                {hasSearched ? "Available journeys" : "Explore popular journeys"}
+                {hasSearched ? "Available journeys" : "Popular Routes"}
               </h2>
 
               <p>
@@ -548,42 +647,125 @@ function Home() {
 {!loading && displayedRoutes.length > 0 && (
   <>
     <div className="tc-results-toolbar">
-      <p>
-        <strong>{displayedRoutes.length}</strong>{" "}
-        journey option(s) found
-      </p>
+  <p>
+    <strong>{sortedRoutes.length}</strong>{" "}
+    {hasSearched ? "journey option(s) found" : "popular route(s)"}
+  </p>
 
-      <div className="tc-sort-control">
-        <label htmlFor="journey-sort">Sort by:</label>
+  <div className="tc-sort-control">
+    <label htmlFor="availability-filter">Availability:</label>
 
-        <select
-          id="journey-sort"
-          value={sortBy}
-          onChange={(e) => setSortBy(e.target.value)}
-        >
-          <option value="default">Recommended order</option>
-          <option value="fare-low">Lowest fare</option>
-          <option value="fare-high">Highest fare</option>
-          <option value="departure">Earliest departure</option>
-        </select>
-      </div>
-    </div>
+    <select
+      id="availability-filter"
+      value={availabilityFilter}
+      onChange={(e) => setAvailabilityFilter(e.target.value)}
+    >
+      <option value="ALL">All routes</option>
+      <option value="AVAILABLE">Available</option>
+      <option value="FULLY_BOOKED">Fully booked</option>
+      <option value="DEPARTED">Departed</option>
+      <option value="INACTIVE">Inactive</option>
+    </select>
+
+    <label htmlFor="journey-sort">Sort by:</label>
+
+    <select
+      id="journey-sort"
+      value={sortBy}
+      onChange={(e) => setSortBy(e.target.value)}
+    >
+      <option value="default">Recommended order</option>
+      <option value="fare-low">Lowest fare</option>
+      <option value="fare-high">Highest fare</option>
+      <option value="departure">Earliest departure</option>
+    </select>
+  </div>
+</div>
 
     <div className="tc-journeys-grid">
       {sortedRoutes.map((journey, index) => (
         <JourneyCard
-          key={journey.departure_id || `${journey.schedule_id}-${index}`}
-          journey={journey}
-          onBook={handleBooking}
-        />
+  key={journey.departure_id || `${journey.schedule_id}-${index}`}
+  journey={journey}
+  onBook={hasSearched ? handleBooking : handlePopularJourney}
+/>
       ))}
     </div>
   </>
 )}
-
-
         </div>
       </section>
+
+      {/* POPULAR JOURNEY DATE PICKER */}
+      {selectedPopularJourney && (
+        <div className="tc-date-modal-overlay">
+          <div
+            className="tc-date-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="popular-date-title"
+          >
+            <button
+              type="button"
+              className="tc-date-modal-close"
+              onClick={() => setSelectedPopularJourney(null)}
+              aria-label="Close calendar"
+            >
+              ×
+            </button>
+
+            <span className="tc-section-kicker">
+              PLAN YOUR JOURNEY
+            </span>
+
+            <h2 id="popular-date-title">Choose your travel date</h2>
+
+            <p className="tc-date-route">
+              {selectedPopularJourney.origin} →{" "}
+              {selectedPopularJourney.destination}
+            </p>
+
+            <p className="tc-date-operator">
+              Operator: {selectedPopularJourney.operator}
+            </p>
+
+            <form onSubmit={handlePopularDateSubmit}>
+              <label htmlFor="popular-travel-date">
+                Travel date
+              </label>
+
+              <input
+                id="popular-travel-date"
+                type="date"
+                value={popularTravelDate}
+                min={getLocalDateString()}
+                onChange={(e) => setPopularTravelDate(e.target.value)}
+                required
+              />
+
+              <div className="tc-date-modal-actions">
+                <button
+                  type="button"
+                  className="tc-date-cancel"
+                  onClick={() => setSelectedPopularJourney(null)}
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  className="tc-date-continue"
+                  disabled={popularDateLoading || !popularTravelDate}
+                >
+                  {popularDateLoading
+                    ? "Finding departure..."
+                    : "Continue to booking"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* HOW IT WORKS */}
       <section className="tc-how-it-works">
@@ -618,6 +800,7 @@ function Home() {
           </div>
         </div>
       </section>
+      
 
       {/* CALL TO ACTION */}
       <section className="tc-home-cta">
@@ -662,9 +845,13 @@ function UserLayout({ user, onLogout }) {
 
           {/* BRAND */}
           <Link to="/" className="tc-navbar-brand" onClick={closeMenu}>
-            <span className="tc-brand-mark">TC</span>
-            <span className="tc-brand-name">Trans-Connect</span>
-          </Link>
+  <img
+    src="/images/transconnect-logo.png"
+    alt="Trans-Connect"
+    className="tc-brand-logo"
+  />
+  <span className="tc-brand-name">Trans-Connect</span>
+</Link>
 
           {/* MOBILE MENU BUTTON */}
           <button
@@ -786,7 +973,7 @@ function UserLayout({ user, onLogout }) {
 
               <p>
                 Connecting travellers with transport information
-                across Kenya. Explore routes, fares and schedules
+                across the Country. Explore routes, fares and schedules
                 from different transport operators.
               </p>
             </div>
@@ -869,12 +1056,16 @@ function AdminLayout({ user, onLogout }) {
 
       <aside className="tc-admin-sidebar">
         <Link to="/admin-dashboard" className="tc-admin-brand">
-          <span className="tc-admin-brand-icon">TC</span>
-          <span>
-            <strong>Trans-Connect</strong>
-            <small>ADMIN PORTAL</small>
-          </span>
-        </Link>
+  <img
+    src="/images/transconnect-logo.png"
+    alt="Trans-Connect"
+    className="tc-admin-brand-logo"
+  />
+  <span>
+    <strong>Trans-Connect</strong>
+    <small>ADMIN PORTAL</small>
+  </span>
+</Link>
 
         <div className="tc-admin-sidebar-divider" />
 
@@ -948,13 +1139,17 @@ function OperatorLayout({ profile, onLogout }) {
     <div className="tc-operator-layout">
       <header className="tc-operator-topbar">
         <Link to="/operator-dashboard" className="tc-operator-brand">
-          <span className="tc-operator-brand-icon">TC</span>
+  <img
+    src="/images/transconnect-logo.png"
+    alt="Trans-Connect"
+    className="tc-operator-brand-logo"
+  />
 
-          <span>
-            <strong>Trans-Connect</strong>
-            <small>Operator Portal</small>
-          </span>
-        </Link>
+  <span>
+    <strong>Trans-Connect</strong>
+    <small>Operator Portal</small>
+  </span>
+</Link>
 
         <div className="tc-operator-topbar-right">
           <span>
@@ -1179,8 +1374,46 @@ function App() {
     )
   }
 />
-
-
+<Route
+  path="/operator-departures"
+  element={
+    isOperatorAuthenticated ? (
+      <OperatorDepartures profile={operatorProfile} />
+    ) : (
+      <Navigate to="/operator-login" replace />
+    )
+  }
+/>
+<Route
+  path="/operator-manifests"
+  element={
+    isOperatorAuthenticated ? (
+      <OperatorManifests profile={operatorProfile} />
+    ) : (
+      <Navigate to="/operator-login" replace />
+    )
+  }
+/>
+<Route
+  path="/operator-reports"
+  element={
+    isOperatorAuthenticated ? (
+      <OperatorReports profile={operatorProfile} />
+    ) : (
+      <Navigate to="/operator-login" replace />
+    )
+  }
+/>
+<Route
+  path="/operator-notifications"
+  element={
+    isOperatorAuthenticated ? (
+      <OperatorNotifications profile={operatorProfile} />
+    ) : (
+      <Navigate to="/operator-login" replace />
+    )
+  }
+/>
       {/* Unknown routes */}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

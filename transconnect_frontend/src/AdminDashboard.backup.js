@@ -729,8 +729,8 @@ const filteredPayments = useMemo(() => {
 )}
 
 {/* Passenger management */}
-{activeSection === "passengers" && (
-  <PassengerManagement />
+{activeSection === "Users" && (
+  <UserManagement />
 )}
       <footer className="tc-admin-footer">
         Trans-Connect Administration · Booking Management

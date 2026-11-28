@@ -1,6 +1,5 @@
-
 from rest_framework import serializers
-from .models import Schedule
+from .models import Schedule, Departure
 
 
 class ScheduleSerializer(serializers.ModelSerializer):
@@ -39,3 +38,54 @@ class ScheduleSerializer(serializers.ModelSerializer):
                 "Seat capacity must be at least 1."
             )
         return value
+
+
+class DepartureSerializer(serializers.ModelSerializer):
+    schedule_details = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Departure
+        fields = [
+            'id',
+            'schedule',
+            'schedule_details',
+            'travel_date',
+            'is_active',
+        ]
+        read_only_fields = ['id', 'schedule_details']
+
+    def get_schedule_details(self, obj):
+        return {
+            'route': (
+                f"{obj.schedule.route.origin} - "
+                f"{obj.schedule.route.destination}"
+            ),
+            'departure_time': obj.schedule.departure_time.strftime('%H:%M'),
+            'arrival_time': obj.schedule.arrival_time.strftime('%H:%M'),
+            'seat_capacity': obj.schedule.seat_capacity,
+        }
+
+    def validate(self, attrs):
+        schedule = attrs.get(
+            'schedule',
+            getattr(self.instance, 'schedule', None)
+        )
+        travel_date = attrs.get(
+            'travel_date',
+            getattr(self.instance, 'travel_date', None)
+        )
+
+        if schedule and not schedule.route.is_active:
+            raise serializers.ValidationError({
+                'schedule': 'This schedule uses an inactive route.'
+            })
+
+        if self.instance is None and travel_date:
+            from django.utils import timezone
+
+            if travel_date < timezone.localdate():
+                raise serializers.ValidationError({
+                    'travel_date': 'A departure cannot be created for a past date.'
+                })
+
+        return attrs

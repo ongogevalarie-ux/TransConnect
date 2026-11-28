@@ -1,0 +1,226 @@
+
+.operator-notifications-page {
+  width: min(1150px, 94%);
+  margin: 35px auto 70px;
+}
+
+.operator-notification-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin: 28px 0;
+}
+
+.operator-notification-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 23px;
+  background: #ffffff;
+  border: 1px solid #e5eaf1;
+  border-radius: 12px;
+}
+
+.operator-notification-summary span {
+  color: #718096;
+  font-size: 13px;
+}
+
+.operator-notification-summary strong {
+  color: #15365f;
+  font-size: 28px;
+}
+
+.operator-notification-section {
+  padding: 26px;
+  background: #ffffff;
+  border: 1px solid #e5eaf1;
+  border-radius: 14px;
+  box-shadow: 0 4px 16px rgba(20, 40, 70, 0.04);
+}
+
+.operator-notification-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 24px;
+}
+
+.operator-notification-heading h2 {
+  margin: 0 0 7px;
+  color: #15365f;
+  font-size: 20px;
+}
+
+.operator-notification-heading p {
+  margin: 0;
+  color: #718096;
+  font-size: 13px;
+}
+
+.operator-notification-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.operator-notification-card {
+  padding: 22px;
+  border: 1px solid #e5eaf1;
+  border-left: 4px solid #cbd5e1;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.operator-notification-card.unread {
+  border-left-color: #174b85;
+  background: #f8fbff;
+}
+
+.operator-notification-card.read {
+  opacity: 0.85;
+}
+
+.operator-notification-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.operator-notification-type {
+  display: inline-block;
+  padding: 6px 11px;
+  border-radius: 20px;
+  background: #edf3fa;
+  color: #174b85;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.operator-notification-type.payment {
+  background: #e8f7ed;
+  color: #237443;
+}
+
+.operator-notification-type.booking {
+  background: #eaf1ff;
+  color: #2455a4;
+}
+
+.operator-notification-type.announcement {
+  background: #fff4d6;
+  color: #946200;
+}
+
+.operator-notification-date {
+  color: #8492a6;
+  font-size: 12px;
+}
+
+.operator-notification-card h3 {
+  margin: 0 0 9px;
+  color: #172b4d;
+  font-size: 17px;
+}
+
+.operator-notification-card p {
+  margin: 0;
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.operator-notification-card-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid #edf0f4;
+}
+
+.operator-notification-unread-label {
+  color: #174b85;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.operator-notification-read-label {
+  color: #718096;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.operator-notification-read-button {
+  padding: 8px 13px;
+  border: 1px solid #174b85;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #174b85;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.operator-notification-read-button:hover {
+  background: #174b85;
+  color: #ffffff;
+}
+
+.operator-notification-read-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.operator-notification-empty {
+  padding: 45px 20px;
+  color: #718096;
+  text-align: center;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+}
+
+.operator-notification-empty h3 {
+  color: #15365f;
+  margin: 0 0 10px;
+}
+
+.operator-notification-empty p {
+  margin: 0;
+  line-height: 1.6;
+}
+
+@media (max-width: 650px) {
+  .operator-notifications-page {
+    width: 92%;
+    margin-top: 25px;
+  }
+
+  .operator-notification-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .operator-notification-section {
+    padding: 17px;
+  }
+
+  .operator-notification-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .operator-notification-card {
+    padding: 17px;
+  }
+
+  .operator-notification-card-top {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

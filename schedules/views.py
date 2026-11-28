@@ -1,10 +1,19 @@
 from rest_framework import viewsets
 from rest_framework.permissions import BasePermission, AllowAny
 
-from .models import Schedule
-from .serializers import ScheduleSerializer
+from .models import Schedule, Departure
+from .serializers import ScheduleSerializer, DepartureSerializer
 from accounts.models import OperatorStaff
 
+from rest_framework import generics, status
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.exceptions import PermissionDenied
+from rest_framework.response import Response
+from rest_framework.views import APIView
+from django.shortcuts import get_object_or_404
+
+from .models import Departure
+from .serializers import DepartureSerializer
 
 class CanManageSchedules(BasePermission):
 
@@ -86,3 +95,132 @@ class ScheduleViewSet(viewsets.ModelViewSet):
             serializer.save(operator=staff_profile.operator)
         else:
             serializer.save()
+
+class OperatorDepartureListCreateView(generics.ListCreateAPIView):
+    serializer_class = DepartureSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        user = self.request.user
+
+        if user.is_staff:
+            return Departure.objects.select_related(
+                'schedule',
+                'schedule__operator',
+                'schedule__route',
+            ).order_by('travel_date')
+
+        staff_profile = OperatorStaff.objects.filter(
+            user=user
+        ).select_related('operator').first()
+
+        if not staff_profile or staff_profile.operator.status != 'active':
+            return Departure.objects.none()
+
+        return Departure.objects.filter(
+            schedule__operator=staff_profile.operator
+        ).select_related(
+            'schedule',
+            'schedule__operator',
+            'schedule__route',
+        ).order_by('travel_date')
+
+    def perform_create(self, serializer):
+        user = self.request.user
+
+        if user.is_staff:
+            serializer.save()
+            return
+
+        staff_profile = OperatorStaff.objects.filter(
+            user=user
+        ).select_related('operator').first()
+
+        if not staff_profile or staff_profile.operator.status != 'active':
+            raise PermissionDenied(
+                "You do not have access to an active operator account."
+            )
+
+        if staff_profile.role not in [
+            'COMPANY_ADMIN',
+            'OPERATIONS_MANAGER',
+        ]:
+            raise PermissionDenied(
+                "You are not authorised to create departures."
+            )
+
+        schedule = serializer.validated_data['schedule']
+
+        if schedule.operator_id != staff_profile.operator_id:
+            raise PermissionDenied(
+                "You can only create departures for your own company."
+            )
+
+        serializer.save()
+
+
+class OperatorDepartureDetailView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get_departure(self, request, pk):
+        user = request.user
+
+        queryset = Departure.objects.select_related(
+            'schedule',
+            'schedule__operator',
+            'schedule__route',
+        )
+
+        if not user.is_staff:
+            staff_profile = OperatorStaff.objects.filter(
+                user=user
+            ).select_related('operator').first()
+
+            if not staff_profile or staff_profile.operator.status != 'active':
+                raise PermissionDenied(
+                    "You do not have access to an active operator account."
+                )
+
+            queryset = queryset.filter(
+                schedule__operator=staff_profile.operator
+            )
+
+        return get_object_or_404(queryset, pk=pk)
+
+    def patch(self, request, pk):
+        departure = self.get_departure(request, pk)
+
+        if not request.user.is_staff:
+            staff_profile = OperatorStaff.objects.filter(
+                user=request.user
+            ).first()
+
+            if staff_profile.role not in [
+                'COMPANY_ADMIN',
+                'OPERATIONS_MANAGER',
+            ]:
+                raise PermissionDenied(
+                    "You are not authorised to update departures."
+                )
+
+        if set(request.data.keys()) != {'is_active'}:
+            return Response(
+                {
+                    'detail': (
+                        'Only the departure active status can be '
+                        'updated through this endpoint.'
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        serializer = DepartureSerializer(
+            departure,
+            data=request.data,
+            partial=True
+        )
+
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        return Response(serializer.data)

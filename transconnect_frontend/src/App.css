@@ -7220,3 +7220,194 @@ footer span {
     padding: 17px;
   }
 }
+/* =================================
+   TRANS-CONNECT BRAND LOGOS
+================================= */
+
+/* Public website */
+.tc-brand-logo {
+  width: 58px;
+  height: 48px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+/* Admin sidebar */
+.tc-admin-brand-logo {
+  width: 58px;
+  height: 48px;
+  object-fit: contain;
+  flex-shrink: 0;
+  border-radius: 8px;
+}
+
+/* Operator portal */
+.tc-operator-brand-logo {
+  width: 58px;
+  height: 48px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+/* Keep brand elements aligned */
+.tc-navbar-brand,
+.tc-admin-brand,
+.tc-operator-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+/* POPULAR JOURNEY DATE PICKER */
+
+.tc-date-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(3, 12, 29, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.tc-date-modal {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  padding: 32px;
+  background: #ffffff;
+  color: #14233d;
+  border-radius: 18px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+}
+
+.tc-date-modal-close {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  font-size: 28px;
+  cursor: pointer;
+}
+
+.tc-date-modal h2 {
+  margin: 12px 0;
+  font-size: 25px;
+  color: #102344;
+}
+
+.tc-date-route {
+  font-size: 17px;
+  font-weight: 700;
+  color: #c52b36;
+  margin-bottom: 8px;
+}
+
+.tc-date-operator {
+  color: #64748b;
+  margin-bottom: 24px;
+}
+
+.tc-date-modal form label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.tc-date-modal form input[type="date"] {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  font-size: 15px;
+  color: #14233d;
+  background: #fff;
+}
+
+.tc-date-modal-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.tc-date-modal-actions button {
+  flex: 1;
+  padding: 13px 10px;
+  border-radius: 9px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tc-date-cancel {
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+}
+
+.tc-date-continue {
+  background: #c52b36;
+  color: #ffffff;
+  border: none;
+}
+
+.tc-date-continue:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .tc-date-modal {
+    padding: 26px 20px;
+  }
+
+  .tc-date-modal-actions {
+    flex-direction: column;
+  }
+}
+/* Journey availability statuses */
+
+.tc-availability {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.tc-availability.available {
+  color: #15803d;
+}
+
+.tc-availability.available span {
+  background: #22c55e;
+}
+
+.tc-availability.departed {
+  color: #dc2626;
+}
+
+.tc-availability.departed span {
+  background: #ef4444;
+}
+
+.tc-availability.fully_booked {
+  color: #b45309;
+}
+
+.tc-availability.fully_booked span {
+  background: #f59e0b;
+}
+
+.tc-availability.inactive {
+  color: #64748b;
+}
+
+.tc-availability.inactive span {
+  background: #94a3b8;
+}
+
+.tc-journey-book-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
