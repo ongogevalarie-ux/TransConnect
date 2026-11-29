@@ -1698,4 +1698,94 @@
   outline: 3px solid rgba(21, 54, 95, 0.2);
   outline-offset: 3px;
 }
+/* ROUTE CREATION FORM */
 
+.operator-schedule-form-card > p {
+  color: #718096;
+  font-size: 14px;
+  margin-bottom: 20px;
+}
+
+.operator-schedule-form-grid input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 13px 14px;
+  border: 1px solid #d8e0eb;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #26364d;
+  font-size: 14px;
+}
+
+.operator-schedule-form-grid input:focus {
+  outline: none;
+  border-color: #174b85;
+  box-shadow: 0 0 0 3px rgba(23, 75, 133, 0.09);
+}
+.operator-management-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+
+.operator-route-form-card,
+.operator-schedule-form-card {
+  padding: 26px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 5px 18px rgba(23, 43, 77, 0.05);
+}
+
+.operator-route-form-card h2,
+.operator-schedule-form-card h2 {
+  margin-top: 0;
+  margin-bottom: 20px;
+  color: #172b4d;
+}
+
+@media (max-width: 750px) {
+  .operator-management-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Separate route and schedule management cards */
+.operator-management-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+  margin-bottom: 28px;
+}
+
+.operator-route-form-card,
+.operator-schedule-form-card {
+  padding: 26px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 5px 18px rgba(23, 43, 77, 0.05);
+  min-width: 0;
+}
+
+.operator-route-form-card h2,
+.operator-schedule-form-card h2 {
+  margin-top: 0;
+  margin-bottom: 12px;
+  color: #172b4d;
+}
+
+.operator-route-form-card p,
+.operator-schedule-form-card p {
+  margin-bottom: 20px;
+  color: #64748b;
+  line-height: 1.6;
+}
+
+@media (max-width: 750px) {
+  .operator-management-cards {
+    grid-template-columns: 1fr;
+  }
+}

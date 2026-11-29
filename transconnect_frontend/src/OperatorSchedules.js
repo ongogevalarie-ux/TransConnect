@@ -7,6 +7,12 @@ function OperatorSchedules({ profile }) {
   const [schedules, setSchedules] = useState([]);
   const [routes, setRoutes] = useState([]);
 
+  const [routeForm, setRouteForm] = useState({
+    origin: "",
+    destination: "",
+    distance_km: "",
+  });
+
   const [form, setForm] = useState({
     route: "",
     departure_time: "",
@@ -16,6 +22,7 @@ function OperatorSchedules({ profile }) {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [routeSaving, setRouteSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -48,7 +55,7 @@ function OperatorSchedules({ profile }) {
     } catch (err) {
       setError(
         err.response?.data?.detail ||
-        "Unable to load schedules. Please check your connection and try again."
+        "Unable to load schedules and routes. Please try again."
       );
     } finally {
       setLoading(false);
@@ -59,7 +66,16 @@ function OperatorSchedules({ profile }) {
     loadData();
   }, []);
 
-  const handleChange = (event) => {
+  const handleRouteChange = (event) => {
+    const { name, value } = event.target;
+
+    setRouteForm((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
+  };
+
+  const handleScheduleChange = (event) => {
     const { name, value } = event.target;
 
     setForm((previous) => ({
@@ -68,6 +84,85 @@ function OperatorSchedules({ profile }) {
     }));
   };
 
+  // CREATE A NEW ROUTE
+  const handleCreateRoute = async (event) => {
+    event.preventDefault();
+
+    setError("");
+    setSuccess("");
+
+    const origin = routeForm.origin.trim();
+    const destination = routeForm.destination.trim();
+
+    if (!origin || !destination) {
+      setError("Please enter both the origin and destination.");
+      return;
+    }
+
+    if (origin.toLowerCase() === destination.toLowerCase()) {
+      setError("Origin and destination cannot be the same.");
+      return;
+    }
+
+    if (
+      routeForm.distance_km &&
+      Number(routeForm.distance_km) <= 0
+    ) {
+      setError("Distance must be greater than zero.");
+      return;
+    }
+
+    setRouteSaving(true);
+
+    try {
+      const response = await operatorApi.post("routes/", {
+        origin,
+        destination,
+        distance_km: routeForm.distance_km
+          ? Number(routeForm.distance_km)
+          : null,
+        is_active: true,
+      });
+
+      setRouteForm({
+        origin: "",
+        destination: "",
+        distance_km: "",
+      });
+
+      await loadData();
+
+      // Automatically select the newly created route.
+      setForm((previous) => ({
+        ...previous,
+        route: String(response.data.id),
+      }));
+
+      setSuccess("Route created successfully. You can now create its schedule.");
+    } catch (err) {
+      const responseData = err.response?.data;
+
+      if (responseData && typeof responseData === "object") {
+        const messages = Object.entries(responseData).map(
+          ([field, value]) => {
+            const detail = Array.isArray(value)
+              ? value.join(", ")
+              : String(value);
+
+            return `${field}: ${detail}`;
+          }
+        );
+
+        setError(messages.join(" | "));
+      } else {
+        setError("Unable to create route. Please try again.");
+      }
+    } finally {
+      setRouteSaving(false);
+    }
+  };
+
+  // CREATE A TRAVEL SCHEDULE
   const handleSubmit = async (event) => {
     event.preventDefault();
 
@@ -113,14 +208,15 @@ function OperatorSchedules({ profile }) {
       const responseData = err.response?.data;
 
       if (responseData && typeof responseData === "object") {
-        const messages = Object.entries(responseData)
-          .map(([field, value]) => {
+        const messages = Object.entries(responseData).map(
+          ([field, value]) => {
             const detail = Array.isArray(value)
               ? value.join(", ")
               : String(value);
 
             return `${field}: ${detail}`;
-          });
+          }
+        );
 
         setError(messages.join(" | "));
       } else {
@@ -165,10 +261,10 @@ function OperatorSchedules({ profile }) {
             OPERATOR WORKSPACE
           </span>
 
-          <h1>Travel schedules</h1>
+          <h1>Routes and travel schedules</h1>
 
           <p>
-            Manage departure and arrival times for{" "}
+            Manage routes and departure times for{" "}
             <strong>{profile?.company || "your company"}</strong>.
           </p>
         </div>
@@ -193,90 +289,162 @@ function OperatorSchedules({ profile }) {
         </div>
       )}
 
+      
+      {/* ROUTE AND SCHEDULE MANAGEMENT */}
       {canManage && (
-        <section className="operator-schedule-form-card">
-          <h2>Create a travel schedule</h2>
+        <div className="operator-management-cards">
 
-          <form onSubmit={handleSubmit}>
-            <div className="operator-schedule-form-grid">
-              <div className="operator-form-group">
-                <label htmlFor="schedule-route">Travel route</label>
+          {/* ADD ROUTE CARD */}
+          <section className="operator-route-form-card">
+            <h2>Add a new route</h2>
 
-                <select
-                  id="schedule-route"
-                  name="route"
-                  value={form.route}
-                  onChange={handleChange}
-                  required
-                >
-                  <option value="">Select a route</option>
+            <p>
+              Enter the starting point and destination of the journey.
+            </p>
 
-                  {routes.map((route) => (
-                    <option key={route.id} value={route.id}>
-                      {route.origin} → {route.destination}
-                    </option>
-                  ))}
-                </select>
+            <form onSubmit={handleCreateRoute}>
+              <div className="operator-schedule-form-grid">
+                <div className="operator-form-group">
+                  <label htmlFor="route-origin">Origin</label>
+                  <input
+                    id="route-origin"
+                    type="text"
+                    name="origin"
+                    placeholder="e.g. Nairobi"
+                    value={routeForm.origin}
+                    onChange={handleRouteChange}
+                    maxLength={100}
+                    required
+                  />
+                </div>
+
+                <div className="operator-form-group">
+                  <label htmlFor="route-destination">Destination</label>
+                  <input
+                    id="route-destination"
+                    type="text"
+                    name="destination"
+                    placeholder="e.g. Mombasa"
+                    value={routeForm.destination}
+                    onChange={handleRouteChange}
+                    maxLength={100}
+                    required
+                  />
+                </div>
+
+                <div className="operator-form-group">
+                  <label htmlFor="route-distance">
+                    Distance (km) - optional
+                  </label>
+                  <input
+                    id="route-distance"
+                    type="number"
+                    name="distance_km"
+                    min="0.1"
+                    step="0.1"
+                    placeholder="e.g. 485"
+                    value={routeForm.distance_km}
+                    onChange={handleRouteChange}
+                  />
+                </div>
               </div>
 
-              <div className="operator-form-group">
-                <label htmlFor="departure-time">
-                  Departure time
-                </label>
+              <button
+                type="submit"
+                className="operator-primary-button"
+                disabled={routeSaving}
+              >
+                {routeSaving ? "Adding route..." : "Add route"}
+              </button>
+            </form>
+          </section>
 
-                <input
-                  id="departure-time"
-                  type="time"
-                  name="departure_time"
-                  value={form.departure_time}
-                  onChange={handleChange}
-                  required
-                />
+          {/* CREATE SCHEDULE CARD */}
+          <section className="operator-schedule-form-card">
+            <h2>Create a travel schedule</h2>
+
+            <p>
+              Select a route and provide its departure and arrival times.
+            </p>
+
+            <form onSubmit={handleSubmit}>
+              <div className="operator-schedule-form-grid">
+                <div className="operator-form-group">
+                  <label htmlFor="schedule-route">Travel route</label>
+                  <select
+                    id="schedule-route"
+                    name="route"
+                    value={form.route}
+                    onChange={handleScheduleChange}
+                    required
+                  >
+                    <option value="">Select a route</option>
+
+                    {routes.map((route) => (
+                      <option key={route.id} value={route.id}>
+                        {route.origin} → {route.destination}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="operator-form-group">
+                  <label htmlFor="departure-time">
+                    Departure time
+                  </label>
+                  <input
+                    id="departure-time"
+                    type="time"
+                    name="departure_time"
+                    value={form.departure_time}
+                    onChange={handleScheduleChange}
+                    required
+                  />
+                </div>
+
+                <div className="operator-form-group">
+                  <label htmlFor="arrival-time">
+                    Arrival time
+                  </label>
+                  <input
+                    id="arrival-time"
+                    type="time"
+                    name="arrival_time"
+                    value={form.arrival_time}
+                    onChange={handleScheduleChange}
+                    required
+                  />
+                </div>
+
+                <div className="operator-form-group">
+                  <label htmlFor="seat-capacity">Seat capacity</label>
+                  <input
+                    id="seat-capacity"
+                    type="number"
+                    name="seat_capacity"
+                    min="1"
+                    value={form.seat_capacity}
+                    onChange={handleScheduleChange}
+                    required
+                  />
+                </div>
               </div>
 
-              <div className="operator-form-group">
-                <label htmlFor="arrival-time">
-                  Arrival time
-                </label>
+              <button
+                type="submit"
+                className="operator-primary-button"
+                disabled={saving || routes.length === 0}
+              >
+                {saving ? "Creating schedule..." : "Create schedule"}
+              </button>
+            </form>
+          </section>
 
-                <input
-                  id="arrival-time"
-                  type="time"
-                  name="arrival_time"
-                  value={form.arrival_time}
-                  onChange={handleChange}
-                  required
-                />
-              </div>
-
-              <div className="operator-form-group">
-                <label htmlFor="seat-capacity">
-                  Seat capacity
-                </label>
-
-                <input
-                  id="seat-capacity"
-                  type="number"
-                  name="seat_capacity"
-                  min="1"
-                  value={form.seat_capacity}
-                  onChange={handleChange}
-                  required
-                />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              className="operator-primary-button"
-              disabled={saving}
-            >
-              {saving ? "Creating schedule..." : "Create schedule"}
-            </button>
-          </form>
-        </section>
+        </div>
       )}
 
+
+      {/* COMPANY SCHEDULES */}
       <section className="operator-schedule-list-section">
         <div className="operator-schedule-list-heading">
           <div>
